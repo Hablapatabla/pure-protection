@@ -9,6 +9,7 @@ import net.runelite.client.callback.ClientThread;
 import com.pureprotection.data.PureBuildPresets;
 import com.pureprotection.data.PureBuildPresets.PureBuildLevels;
 import com.pureprotection.config.PureProtectionConfig.PureBuildPreset;
+import com.pureprotection.config.PureProtectionConfig;
 
 /**
  * Manages pure build preset configuration
@@ -27,6 +28,9 @@ public class PresetManager
 	@Inject
 	private ClientThread clientThread;
 
+	@Inject
+	private PureProtectionConfig config;
+
 	/**
 	 * Apply a pure build preset to the configuration
 	 */
@@ -34,11 +38,11 @@ public class PresetManager
 	{
 		log.info("Applying pure build preset: {}", preset);
 		
+		PureBuildLevels levels = PureBuildPresets.getPresetLevels(preset, client);
+		
+		// Apply the preset levels to the configuration
 		// Use client thread to ensure proper execution context
 		clientThread.invoke(() -> {
-			PureBuildLevels levels = PureBuildPresets.getPresetLevels(preset, client);
-			
-			// Apply the preset levels to the configuration
 			configManager.setConfiguration("pureprotection", "targetCombatLevel", levels.getCombatLevel());
 			configManager.setConfiguration("pureprotection", "targetAttack", levels.getAttack());
 			configManager.setConfiguration("pureprotection", "targetStrength", levels.getStrength());

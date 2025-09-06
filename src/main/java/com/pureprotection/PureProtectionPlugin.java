@@ -126,6 +126,10 @@ public class PureProtectionPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged configChanged)
 	{
+		log.debug("Config changed: group={}, key={}, oldValue={}, newValue={}", 
+			configChanged.getGroup(), configChanged.getKey(), 
+			configChanged.getOldValue(), configChanged.getNewValue());
+		
 		// Handle preset changes
 		if ("pureprotection".equals(configChanged.getGroup()) && 
 			"pureBuildPreset".equals(configChanged.getKey()))
@@ -133,7 +137,7 @@ public class PureProtectionPlugin extends Plugin
 			PureProtectionConfig.PureBuildPreset newPreset = config.pureBuildPreset();
 			log.info("Pure build preset changed to: {}", newPreset);
 			
-			// Apply the new preset (this will trigger UI updates)
+			// Apply the new preset immediately
 			presetManager.applyPreset(newPreset);
 		}
 	}

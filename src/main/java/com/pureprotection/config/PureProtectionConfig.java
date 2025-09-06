@@ -250,9 +250,9 @@ public interface PureProtectionConfig extends Config
 
 	enum ProtectionMode
 	{
-		STRICT("Strict - Block all risky actions"),
-		WARNING("Warning - Show warnings only"),
-		DISABLED("Disabled - No protection");
+		STRICT("Strict"),
+		WARNING("Warning"),
+		DISABLED("Disabled");
 
 		private final String description;
 
