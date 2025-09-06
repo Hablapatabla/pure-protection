@@ -24,6 +24,7 @@ dependencies {
 	testImplementation 'junit:junit:4.12'
 	testImplementation group: 'net.runelite', name:'client', version: runeLiteVersion
 	testImplementation group: 'net.runelite', name:'jshell', version: runeLiteVersion
+	testImplementation sourceSets.main.output
 }
 
 group = 'com.pureprotection'
@@ -54,6 +55,11 @@ tasks.register('shadowJar', Jar) {
 	exclude 'META-INF/*.DSA'
 	exclude 'META-INF/*.RSA'
 	exclude '**/module-info.class'
+
+	// Only include resources if they exist
+	if (sourceSets.main.resources.srcDirs.any { it.exists() }) {
+		from sourceSets.main.resources
+	}
 
 	group = BasePlugin.BUILD_GROUP
 	archiveClassifier.set('shadow')

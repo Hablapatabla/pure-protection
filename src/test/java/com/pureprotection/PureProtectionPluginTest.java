@@ -7,7 +7,8 @@ public class PureProtectionPluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(PureProtectionPlugin.class);
+		// Load the plugin and start RuneLite
+		ExternalPluginManager.loadBuiltin(com.pureprotection.PureProtectionPlugin.class);
 		RuneLite.main(args);
 	}
 }
