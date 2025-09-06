@@ -59,6 +59,7 @@ public class CombatProtection
 		log.info("CombatProtection initialized");
 		initialized = true;
 		updateWarnedSkills();
+		log.info("Warned skills after initialization: {}", warnedSkills);
 	}
 
 	public void shutdown()
@@ -142,6 +143,7 @@ public class CombatProtection
 
 		if (scriptPostFired.getScriptId() == ScriptID.COMBAT_INTERFACE_SETUP)
 		{
+			log.info("Combat interface setup script fired, processing widgets");
 			processWidgets();
 		}
 	}
@@ -178,13 +180,17 @@ public class CombatProtection
 			int current = client.getRealSkillLevel(skill);
 			int target = getTargetLevel(skill);
 			
+			log.info("Skill {}: current={}, target={}", skill, current, target);
+			
 			// If current level is at or above target, warn for this skill
 			if (target > 0 && current >= target)
 			{
 				warnedSkills.add(skill);
-				log.debug("Added {} to warned skills (current: {}, target: {})", skill, current, target);
+				log.info("Added {} to warned skills (current: {}, target: {})", skill, current, target);
 			}
 		}
+		
+		log.info("Final warned skills: {}", warnedSkills);
 	}
 
 	/**
@@ -210,6 +216,7 @@ public class CombatProtection
 	private void updateWidgetsToHide(boolean enabled)
 	{
 		AttackStyle[] attackStyles = getWeaponTypeStyles(equippedWeaponTypeVarbit);
+		log.info("Updating widgets to hide for weapon type: {}, enabled: {}, attack styles: {}", equippedWeaponTypeVarbit, enabled, attackStyles.length);
 
 		// Iterate over attack styles
 		for (int i = 0; i < attackStyles.length; i++)
@@ -217,6 +224,7 @@ public class CombatProtection
 			AttackStyle attackStyle = attackStyles[i];
 			if (attackStyle == null)
 			{
+				log.info("Attack style {} is null, skipping", i);
 				continue;
 			}
 
@@ -229,6 +237,8 @@ public class CombatProtection
 					break;
 				}
 			}
+
+			log.info("Attack style {} ({}) warned: {}", i, attackStyle, warnedSkill);
 
 			// Remove appropriate combat option - copied from Attack Styles plugin
 			switch (i)
@@ -266,16 +276,20 @@ public class CombatProtection
 	{
 		if (!config.enableAttackStyleProtection())
 		{
+			log.info("Attack style protection disabled, skipping widget processing");
 			return;
 		}
 
 		// Get current weapon type
 		equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+		log.info("Processing widgets for weapon type: {}, widgets to hide: {}", equippedWeaponTypeVarbit, widgetsToHide.row(equippedWeaponTypeVarbit));
 
 		// Hide/show widgets based on table
 		for (int componentId : widgetsToHide.row(equippedWeaponTypeVarbit).keySet())
 		{
-			hideWidget(client.getWidget(componentId), widgetsToHide.get(equippedWeaponTypeVarbit, componentId));
+			boolean shouldHide = widgetsToHide.get(equippedWeaponTypeVarbit, componentId);
+			log.info("Hiding widget {}: {}", componentId, shouldHide);
+			hideWidget(client.getWidget(componentId), shouldHide);
 		}
 	}
 
