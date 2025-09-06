@@ -133,7 +133,7 @@ public class PureProtectionPlugin extends Plugin
 			PureProtectionConfig.PureBuildPreset newPreset = config.pureBuildPreset();
 			log.info("Pure build preset changed to: {}", newPreset);
 			
-			// Apply the new preset
+			// Apply the new preset (this will trigger UI updates)
 			presetManager.applyPreset(newPreset);
 		}
 	}

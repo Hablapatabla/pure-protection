@@ -270,14 +270,14 @@ public interface PureProtectionConfig extends Config
 
 	enum PureBuildPreset
 	{
-		CUSTOM("Custom - Use current levels"),
+		CUSTOM("Custom"),
 		ONE_DEF_PURE("1 Defence Pure"),
-		ZERKER("Zerker (45 Defence)"),
-		VOID_PURE("Void Pure (42 Defence)"),
-		MED_LEVEL("Med Level (70 Defence)"),
-		MAIN("Main Account (99 Defence)"),
-		RANGE_TANK("Range Tank (99 Defence, 99 Ranged)"),
-		MAGE_TANK("Mage Tank (99 Defence, 99 Magic)");
+		ZERKER("Zerker"),
+		VOID_PURE("Void Pure"),
+		MED_LEVEL("Med Level"),
+		MAIN("Main Account"),
+		RANGE_TANK("Range Tank"),
+		MAGE_TANK("Mage Tank");
 
 		private final String displayName;
 

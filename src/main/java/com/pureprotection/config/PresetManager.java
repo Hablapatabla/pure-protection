@@ -5,6 +5,7 @@ import com.google.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.callback.ClientThread;
 import com.pureprotection.data.PureBuildPresets;
 import com.pureprotection.data.PureBuildPresets.PureBuildLevels;
 import com.pureprotection.config.PureProtectionConfig.PureBuildPreset;
@@ -23,6 +24,9 @@ public class PresetManager
 	@Inject
 	private ConfigManager configManager;
 
+	@Inject
+	private ClientThread clientThread;
+
 	/**
 	 * Apply a pure build preset to the configuration
 	 */
@@ -30,20 +34,23 @@ public class PresetManager
 	{
 		log.info("Applying pure build preset: {}", preset);
 		
-		PureBuildLevels levels = PureBuildPresets.getPresetLevels(preset, client);
-		
-		// Apply the preset levels to the configuration
-		configManager.setConfiguration("pureprotection", "targetCombatLevel", levels.getCombatLevel());
-		configManager.setConfiguration("pureprotection", "targetAttack", levels.getAttack());
-		configManager.setConfiguration("pureprotection", "targetStrength", levels.getStrength());
-		configManager.setConfiguration("pureprotection", "targetDefence", levels.getDefence());
-		configManager.setConfiguration("pureprotection", "targetRanged", levels.getRanged());
-		configManager.setConfiguration("pureprotection", "targetPrayer", levels.getPrayer());
-		configManager.setConfiguration("pureprotection", "targetMagic", levels.getMagic());
-		
-		log.info("Applied preset levels - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
-			levels.getCombatLevel(), levels.getAttack(), levels.getStrength(), levels.getDefence(),
-			levels.getRanged(), levels.getPrayer(), levels.getMagic());
+		// Use client thread to ensure proper execution context
+		clientThread.invoke(() -> {
+			PureBuildLevels levels = PureBuildPresets.getPresetLevels(preset, client);
+			
+			// Apply the preset levels to the configuration
+			configManager.setConfiguration("pureprotection", "targetCombatLevel", levels.getCombatLevel());
+			configManager.setConfiguration("pureprotection", "targetAttack", levels.getAttack());
+			configManager.setConfiguration("pureprotection", "targetStrength", levels.getStrength());
+			configManager.setConfiguration("pureprotection", "targetDefence", levels.getDefence());
+			configManager.setConfiguration("pureprotection", "targetRanged", levels.getRanged());
+			configManager.setConfiguration("pureprotection", "targetPrayer", levels.getPrayer());
+			configManager.setConfiguration("pureprotection", "targetMagic", levels.getMagic());
+			
+			log.info("Applied preset levels - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
+				levels.getCombatLevel(), levels.getAttack(), levels.getStrength(), levels.getDefence(),
+				levels.getRanged(), levels.getPrayer(), levels.getMagic());
+		});
 	}
 
 	/**
