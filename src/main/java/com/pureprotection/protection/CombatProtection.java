@@ -10,6 +10,7 @@ import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetInfo;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.eventbus.Subscribe;
 import com.pureprotection.config.PureProtectionConfig;
 import com.pureprotection.protection.LevelMonitor;
@@ -127,16 +128,17 @@ public class CombatProtection
 	private int getCurrentAttackStyle()
 	{
 		// Check each combat style widget to see which one is selected
-		Widget[] styleWidgets = {
-			client.getWidget(WidgetInfo.COMBAT_STYLE_ONE),
-			client.getWidget(WidgetInfo.COMBAT_STYLE_TWO),
-			client.getWidget(WidgetInfo.COMBAT_STYLE_THREE),
-			client.getWidget(WidgetInfo.COMBAT_STYLE_FOUR)
+		// Using InterfaceID constants instead of deprecated WidgetInfo
+		int[] styleComponentIds = {
+			InterfaceID.CombatInterface._0,
+			InterfaceID.CombatInterface._1,
+			InterfaceID.CombatInterface._2,
+			InterfaceID.CombatInterface._3
 		};
 
-		for (int i = 0; i < styleWidgets.length; i++)
+		for (int i = 0; i < styleComponentIds.length; i++)
 		{
-			Widget styleWidget = styleWidgets[i];
+			Widget styleWidget = client.getWidget(styleComponentIds[i]);
 			if (styleWidget != null && styleWidget.getSpriteId() != -1)
 			{
 				// Check if this style is selected by looking at the background or icon
