@@ -20,6 +20,7 @@ import net.runelite.api.EnumID;
 import net.runelite.api.ParamID;
 import net.runelite.api.StructComposition;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.callback.ClientThread;
 import com.pureprotection.config.PureProtectionConfig;
 import com.pureprotection.protection.ActionBlocker.ActionType;
 import com.pureprotection.protection.ActionBlocker.RiskLevel;
@@ -37,6 +38,9 @@ public class CombatProtection
 {
 	@Inject
 	private Client client;
+
+	@Inject
+	private ClientThread clientThread;
 
 	@Inject
 	private PureProtectionConfig config;
@@ -61,12 +65,14 @@ public class CombatProtection
 		updateWarnedSkills();
 		log.info("Warned skills after initialization: {}", warnedSkills);
 		
-		// Manually trigger widget processing on initialization
+		// Manually trigger widget processing on initialization - must be on client thread
 		if (config.enableAttackStyleProtection())
 		{
 			log.info("Manually triggering widget processing on initialization");
-			updateWidgetsToHide(true);
-			processWidgets();
+			clientThread.invoke(() -> {
+				updateWidgetsToHide(true);
+				processWidgets();
+			});
 		}
 	}
 
@@ -74,9 +80,11 @@ public class CombatProtection
 	{
 		log.info("CombatProtection shutdown");
 		initialized = false;
-		// Clear all hidden widgets
-		updateWidgetsToHide(false);
-		processWidgets();
+		// Clear all hidden widgets - must be on client thread
+		clientThread.invoke(() -> {
+			updateWidgetsToHide(false);
+			processWidgets();
+		});
 		warnedSkills.clear();
 	}
 
@@ -186,8 +194,10 @@ public class CombatProtection
 		
 		log.info("Manually triggering widget update");
 		updateWarnedSkills();
-		updateWidgetsToHide(true);
-		processWidgets();
+		clientThread.invoke(() -> {
+			updateWidgetsToHide(true);
+			processWidgets();
+		});
 	}
 
 	/**
