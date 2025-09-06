@@ -8,9 +8,14 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.StatChanged;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.ScriptID;
+import net.runelite.api.Skill;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.Subscribe;
 import com.pureprotection.config.PureProtectionConfig;
 import com.pureprotection.protection.LevelMonitor;
@@ -40,6 +45,7 @@ public class CombatProtection
 
 	private int lastAttackStyle = -1;
 	private boolean initialized = false;
+	private int equippedWeaponTypeVarbit = -1;
 
 	public void initialize()
 	{
@@ -111,6 +117,35 @@ public class CombatProtection
 		if (event.getGroupId() == 0x0251_0000)
 		{
 			monitorAttackStyle();
+		}
+	}
+
+	@Subscribe
+	public void onScriptPostFired(ScriptPostFired scriptPostFired)
+	{
+		if (!initialized || !config.enableCombatProtection())
+		{
+			return;
+		}
+
+		if (scriptPostFired.getScriptId() == ScriptID.COMBAT_INTERFACE_SETUP)
+		{
+			processCombatWidgets();
+		}
+	}
+
+	@Subscribe
+	public void onStatChanged(StatChanged statChanged)
+	{
+		if (!initialized || !config.enableCombatProtection())
+		{
+			return;
+		}
+
+		// Update combat widgets when skill levels change
+		if (isCombatSkill(statChanged.getSkill()))
+		{
+			processCombatWidgets();
 		}
 	}
 
@@ -323,6 +358,80 @@ public class CombatProtection
 		
 		// If target prayer level is reached, block prayer activation
 		return targetPrayer > 0 && currentPrayer >= targetPrayer;
+	}
+
+	/**
+	 * Process combat widgets to hide styles that would gain unwanted XP
+	 */
+	private void processCombatWidgets()
+	{
+		if (!config.enableAttackStyleProtection())
+		{
+			return;
+		}
+
+		// Get current weapon type
+		equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+
+		// Hide defensive style if defense is at or above target
+		hideDefensiveStyleIfNeeded();
+	}
+
+	/**
+	 * Hide the defensive combat style if defense level is at or above target
+	 */
+	private void hideDefensiveStyleIfNeeded()
+	{
+		int currentDefence = client.getRealSkillLevel(Skill.DEFENCE);
+		int targetDefence = config.targetDefence();
+
+		// If current defence is at or above target, hide defensive style
+		boolean shouldHideDefensive = currentDefence >= targetDefence;
+
+		// Hide defensive style (usually the 3rd option, index 2)
+		hideCombatStyle(2, shouldHideDefensive);
+	}
+
+	/**
+	 * Hide or show a specific combat style
+	 */
+	private void hideCombatStyle(int styleIndex, boolean hidden)
+	{
+		int componentId;
+		switch (styleIndex)
+		{
+			case 0:
+				componentId = InterfaceID.CombatInterface._0;
+				break;
+			case 1:
+				componentId = InterfaceID.CombatInterface._1;
+				break;
+			case 2:
+				componentId = InterfaceID.CombatInterface._2;
+				break;
+			case 3:
+				componentId = InterfaceID.CombatInterface._3;
+				break;
+			default:
+				return;
+		}
+
+		Widget styleWidget = client.getWidget(componentId);
+		if (styleWidget != null)
+		{
+			styleWidget.setHidden(hidden);
+			log.debug("Set combat style {} hidden: {}", styleIndex, hidden);
+		}
+	}
+
+	/**
+	 * Check if a skill is a combat skill
+	 */
+	private boolean isCombatSkill(Skill skill)
+	{
+		return skill == Skill.ATTACK || skill == Skill.STRENGTH || skill == Skill.DEFENCE ||
+			   skill == Skill.RANGED || skill == Skill.PRAYER || skill == Skill.MAGIC ||
+			   skill == Skill.HITPOINTS;
 	}
 
 	/**
