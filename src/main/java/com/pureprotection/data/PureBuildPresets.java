@@ -21,16 +21,16 @@ public class PureBuildPresets
 		switch (preset)
 		{
 			case ONE_DEF_PURE:
-				// 1 Defence Pure: 60/60/1/60/43/60
-				int oneDefCombat = calculator.calculateCombatLevel(60, 60, 1, 60, 43, 60, 60);
+				// 1 Defence Pure: 60/99/1/99/43/94
+				int oneDefCombat = calculator.calculateCombatLevel(60, 99, 1, 99, 43, 94, 99);
 				return new PureBuildLevels(
 					oneDefCombat, // calculated combat level
 					60, // attack
-					60, // strength
+					99, // strength
 					1,  // defence
-					60, // ranged
+					99, // ranged
 					43, // prayer
-					60, // magic
+					94, // magic
 					oneDefCombat  // combat level target
 				);
 			

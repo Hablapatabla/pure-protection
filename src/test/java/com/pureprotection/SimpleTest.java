@@ -17,9 +17,9 @@ public class SimpleTest
 		int combatLevel2 = calculator.calculateCombatLevel(75, 75, 1, 75, 43, 75, 75);
 		System.out.println("Combat level for 75/75/1/75/43/75/75: " + combatLevel2);
 		
-		// Test 1 Defence Pure (should be around 47-50)
-		int oneDefPure = calculator.calculateCombatLevel(60, 60, 1, 60, 43, 60, 60);
-		System.out.println("1 Defence Pure (60/60/1/60/43/60/60): " + oneDefPure);
+		// Test 1 Defence Pure (updated levels: 60/99/1/99/43/94/99)
+		int oneDefPure = calculator.calculateCombatLevel(60, 99, 1, 99, 43, 94, 99);
+		System.out.println("1 Defence Pure (60/99/1/99/43/94/99): " + oneDefPure);
 		
 		System.out.println("✅ Basic tests passed! Plugin classes are working correctly.");
 		System.out.println("📝 To test the full plugin, you'll need to run it in RuneLite.");

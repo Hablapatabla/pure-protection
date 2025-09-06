@@ -111,6 +111,9 @@ public class PresetManager
 			config.targetMagic() == 0)
 		{
 			log.info("Configuration uninitialized, applying custom preset with current levels");
+			// Set the preset to CUSTOM in the config
+			configManager.setConfiguration("pureprotection", "pureBuildPreset", PureBuildPreset.CUSTOM.name());
+			// Apply the custom preset
 			applyPreset(PureBuildPreset.CUSTOM);
 		}
 	}
