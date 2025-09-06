@@ -4,28 +4,32 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
-import net.runelite.api.ChatMessageType;
+import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.Table;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.widgets.Widget;
-import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.ScriptID;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.EnumID;
+import net.runelite.api.ParamID;
+import net.runelite.api.StructComposition;
 import net.runelite.client.eventbus.Subscribe;
 import com.pureprotection.config.PureProtectionConfig;
-import com.pureprotection.protection.LevelMonitor;
-import com.pureprotection.protection.ActionBlocker;
 import com.pureprotection.protection.ActionBlocker.ActionType;
 import com.pureprotection.protection.ActionBlocker.RiskLevel;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Combat-specific protection system
  * Handles attack style changes, equipment restrictions, and prayer protection
+ * Based on Attack Styles plugin behavior
  */
 @Slf4j
 @Singleton
@@ -46,17 +50,25 @@ public class CombatProtection
 	private int lastAttackStyle = -1;
 	private boolean initialized = false;
 	private int equippedWeaponTypeVarbit = -1;
+	private final Set<Skill> warnedSkills = EnumSet.noneOf(Skill.class);
+	// Weapon type, component, hidden
+	private final Table<Integer, Integer, Boolean> widgetsToHide = HashBasedTable.create();
 
 	public void initialize()
 	{
 		log.info("CombatProtection initialized");
 		initialized = true;
+		updateWarnedSkills();
 	}
 
 	public void shutdown()
 	{
 		log.info("CombatProtection shutdown");
 		initialized = false;
+		// Clear all hidden widgets
+		updateWidgetsToHide(false);
+		processWidgets();
+		warnedSkills.clear();
 	}
 
 	@Subscribe
@@ -130,7 +142,7 @@ public class CombatProtection
 
 		if (scriptPostFired.getScriptId() == ScriptID.COMBAT_INTERFACE_SETUP)
 		{
-			processCombatWidgets();
+			processWidgets();
 		}
 	}
 
@@ -145,8 +157,191 @@ public class CombatProtection
 		// Update combat widgets when skill levels change
 		if (isCombatSkill(statChanged.getSkill()))
 		{
-			processCombatWidgets();
+			updateWarnedSkills();
+			updateWidgetsToHide(true);
+			processWidgets();
 		}
+	}
+
+	/**
+	 * Update which skills should be warned for based on current vs target levels
+	 */
+	private void updateWarnedSkills()
+	{
+		warnedSkills.clear();
+		
+		// Check each combat skill
+		Skill[] combatSkills = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.PRAYER, Skill.MAGIC};
+		
+		for (Skill skill : combatSkills)
+		{
+			int current = client.getRealSkillLevel(skill);
+			int target = getTargetLevel(skill);
+			
+			// If current level is at or above target, warn for this skill
+			if (target > 0 && current >= target)
+			{
+				warnedSkills.add(skill);
+				log.debug("Added {} to warned skills (current: {}, target: {})", skill, current, target);
+			}
+		}
+	}
+
+	/**
+	 * Get target level for a skill from config
+	 */
+	private int getTargetLevel(Skill skill)
+	{
+		switch (skill)
+		{
+			case ATTACK: return config.targetAttack();
+			case STRENGTH: return config.targetStrength();
+			case DEFENCE: return config.targetDefence();
+			case RANGED: return config.targetRanged();
+			case PRAYER: return config.targetPrayer();
+			case MAGIC: return config.targetMagic();
+			default: return 0;
+		}
+	}
+
+	/**
+	 * Update widgets to hide based on warned skills - copied from Attack Styles plugin
+	 */
+	private void updateWidgetsToHide(boolean enabled)
+	{
+		AttackStyle[] attackStyles = getWeaponTypeStyles(equippedWeaponTypeVarbit);
+
+		// Iterate over attack styles
+		for (int i = 0; i < attackStyles.length; i++)
+		{
+			AttackStyle attackStyle = attackStyles[i];
+			if (attackStyle == null)
+			{
+				continue;
+			}
+
+			boolean warnedSkill = false;
+			for (Skill skill : attackStyle.getSkills())
+			{
+				if (warnedSkills.contains(skill))
+				{
+					warnedSkill = true;
+					break;
+				}
+			}
+
+			// Remove appropriate combat option - copied from Attack Styles plugin
+			switch (i)
+			{
+				case 0:
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface._0, enabled && warnedSkill);
+					break;
+				case 1:
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface._1, enabled && warnedSkill);
+					break;
+				case 2:
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface._2, enabled && warnedSkill);
+					break;
+				case 3:
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface._3, enabled && warnedSkill);
+					break;
+				case 4:
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface.AUTOCAST_BUTTONS, enabled && warnedSkill);
+					break;
+				case 5:
+					// Magic staves defensive casting mode
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface.AUTOCAST_DEFENSIVE, enabled && warnedSkill);
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface.DEFENSIVE_CONTAINER_GRAPHIC0, enabled && warnedSkill);
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface.DEFENSIVE_CONTAINER_GRAPHIC1, enabled && warnedSkill);
+					widgetsToHide.put(equippedWeaponTypeVarbit, InterfaceID.CombatInterface.DEFENSIVE_CONTAINER_TEXT2, enabled && warnedSkill);
+					break;
+			}
+		}
+	}
+
+	/**
+	 * Process combat widgets to hide/show based on widgetsToHide table - copied from Attack Styles plugin
+	 */
+	private void processWidgets()
+	{
+		if (!config.enableAttackStyleProtection())
+		{
+			return;
+		}
+
+		// Get current weapon type
+		equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+
+		// Hide/show widgets based on table
+		for (int componentId : widgetsToHide.row(equippedWeaponTypeVarbit).keySet())
+		{
+			hideWidget(client.getWidget(componentId), widgetsToHide.get(equippedWeaponTypeVarbit, componentId));
+		}
+	}
+
+	/**
+	 * Hide or show a widget - copied from Attack Styles plugin
+	 */
+	private static void hideWidget(Widget widget, boolean hidden)
+	{
+		if (widget != null)
+		{
+			widget.setHidden(hidden);
+		}
+	}
+
+	/**
+	 * Get weapon type styles - copied from Attack Styles plugin
+	 */
+	private AttackStyle[] getWeaponTypeStyles(int weaponType)
+	{
+		// from script4525
+		int weaponStyleEnum = client.getEnum(EnumID.WEAPON_STYLES).getIntValue(weaponType);
+		if (weaponStyleEnum == -1)
+		{
+			// Blue moon spear
+			if (weaponType == 22)
+			{
+				return new AttackStyle[]{
+					AttackStyle.ACCURATE, AttackStyle.AGGRESSIVE, null, AttackStyle.DEFENSIVE, AttackStyle.CASTING, AttackStyle.DEFENSIVE_CASTING
+				};
+			}
+
+			if (weaponType == 30)
+			{
+				// Partisan
+				return new AttackStyle[]{
+					AttackStyle.ACCURATE, AttackStyle.AGGRESSIVE, AttackStyle.AGGRESSIVE, AttackStyle.DEFENSIVE
+				};
+			}
+			return new AttackStyle[0];
+		}
+		int[] weaponStyleStructs = client.getEnum(weaponStyleEnum).getIntVals();
+
+		AttackStyle[] styles = new AttackStyle[weaponStyleStructs.length];
+		int i = 0;
+		for (int style : weaponStyleStructs)
+		{
+			StructComposition attackStyleStruct = client.getStructComposition(style);
+			String attackStyleName = attackStyleStruct.getStringValue(ParamID.ATTACK_STYLE_NAME);
+
+			AttackStyle attackStyle = AttackStyle.valueOf(attackStyleName.toUpperCase());
+			if (attackStyle == AttackStyle.OTHER)
+			{
+				// "Other" is used for no style
+				++i;
+				continue;
+			}
+
+			// "Defensive" is used for Defensive and also Defensive casting
+			if (i == 5 && attackStyle == AttackStyle.DEFENSIVE)
+			{
+				attackStyle = AttackStyle.DEFENSIVE_CASTING;
+			}
+
+			styles[i++] = attackStyle;
+		}
+		return styles;
 	}
 
 	private void monitorAttackStyle()
@@ -361,70 +556,6 @@ public class CombatProtection
 	}
 
 	/**
-	 * Process combat widgets to hide styles that would gain unwanted XP
-	 */
-	private void processCombatWidgets()
-	{
-		if (!config.enableAttackStyleProtection())
-		{
-			return;
-		}
-
-		// Get current weapon type
-		equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
-
-		// Hide defensive style if defense is at or above target
-		hideDefensiveStyleIfNeeded();
-	}
-
-	/**
-	 * Hide the defensive combat style if defense level is at or above target
-	 */
-	private void hideDefensiveStyleIfNeeded()
-	{
-		int currentDefence = client.getRealSkillLevel(Skill.DEFENCE);
-		int targetDefence = config.targetDefence();
-
-		// If current defence is at or above target, hide defensive style
-		boolean shouldHideDefensive = currentDefence >= targetDefence;
-
-		// Hide defensive style (usually the 3rd option, index 2)
-		hideCombatStyle(2, shouldHideDefensive);
-	}
-
-	/**
-	 * Hide or show a specific combat style
-	 */
-	private void hideCombatStyle(int styleIndex, boolean hidden)
-	{
-		int componentId;
-		switch (styleIndex)
-		{
-			case 0:
-				componentId = InterfaceID.CombatInterface._0;
-				break;
-			case 1:
-				componentId = InterfaceID.CombatInterface._1;
-				break;
-			case 2:
-				componentId = InterfaceID.CombatInterface._2;
-				break;
-			case 3:
-				componentId = InterfaceID.CombatInterface._3;
-				break;
-			default:
-				return;
-		}
-
-		Widget styleWidget = client.getWidget(componentId);
-		if (styleWidget != null)
-		{
-			styleWidget.setHidden(hidden);
-			log.debug("Set combat style {} hidden: {}", styleIndex, hidden);
-		}
-	}
-
-	/**
 	 * Check if a skill is a combat skill
 	 */
 	private boolean isCombatSkill(Skill skill)
@@ -435,27 +566,38 @@ public class CombatProtection
 	}
 
 	/**
-	 * Attack style enumeration
+	 * Attack style enumeration - copied from Attack Styles plugin
 	 */
 	public enum AttackStyle
 	{
-		ACCURATE("Accurate"),
-		AGGRESSIVE("Aggressive"),
-		DEFENSIVE("Defensive"),
-		CONTROLLED("Controlled"),
-		RAPID("Rapid"),
-		LONGRANGE("Longrange");
+		ACCURATE("Accurate", Skill.ATTACK),
+		AGGRESSIVE("Aggressive", Skill.STRENGTH),
+		DEFENSIVE("Defensive", Skill.DEFENCE),
+		CONTROLLED("Controlled", Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE),
+		RANGING("Ranging", Skill.RANGED),
+		LONGRANGE("Longrange", Skill.RANGED, Skill.DEFENCE),
+		CASTING("Casting", Skill.MAGIC),
+		DEFENSIVE_CASTING("Defensive Casting", Skill.MAGIC, Skill.DEFENCE),
+		RAPID("Rapid", Skill.RANGED),
+		OTHER("Other");
 
-		private final String displayName;
+		private final String name;
+		private final Skill[] skills;
 
-		AttackStyle(String displayName)
+		AttackStyle(String name, Skill... skills)
 		{
-			this.displayName = displayName;
+			this.name = name;
+			this.skills = skills;
 		}
 
 		public String getDisplayName()
 		{
-			return displayName;
+			return name;
+		}
+
+		public Skill[] getSkills()
+		{
+			return skills;
 		}
 	}
 }
