@@ -76,6 +76,12 @@ public class PureProtectionPlugin extends Plugin
 		equipmentProtection.initialize();
 		prayerProtection.initialize();
 		
+		// Initialize level monitoring if player is already logged in
+		if (client.getGameState() == GameState.LOGGED_IN)
+		{
+			levelMonitor.onPlayerLogin();
+		}
+		
 		// Add overlay if enabled
 		if (config.showOverlay())
 		{

@@ -1,6 +1,7 @@
 package com.pureprotection.data;
 
 import com.pureprotection.config.PureProtectionConfig.PureBuildPreset;
+import com.pureprotection.utils.CombatLevelCalculator;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
 
@@ -15,90 +16,106 @@ public class PureBuildPresets
 	 */
 	public static PureBuildLevels getPresetLevels(PureBuildPreset preset, Client client)
 	{
+		CombatLevelCalculator calculator = new CombatLevelCalculator();
+		
 		switch (preset)
 		{
 			case ONE_DEF_PURE:
+				// 1 Defence Pure: 60/60/1/60/43/60
+				int oneDefCombat = calculator.calculateCombatLevel(60, 60, 1, 60, 43, 60, 60);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					oneDefCombat, // calculated combat level
 					60, // attack
 					60, // strength
 					1,  // defence
 					60, // ranged
 					43, // prayer
 					60, // magic
-					0   // combat level (no limit)
+					oneDefCombat  // combat level target
 				);
 			
 			case ZERKER:
+				// Zerker: 60/60/45/60/43/60
+				int zerkerCombat = calculator.calculateCombatLevel(60, 60, 45, 60, 43, 60, 60);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					zerkerCombat, // calculated combat level
 					60, // attack
 					60, // strength
 					45, // defence
 					60, // ranged
 					43, // prayer
 					60, // magic
-					0   // combat level (no limit)
+					zerkerCombat  // combat level target
 				);
 			
 			case VOID_PURE:
+				// Void Pure: 60/60/42/60/43/60
+				int voidCombat = calculator.calculateCombatLevel(60, 60, 42, 60, 43, 60, 60);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					voidCombat, // calculated combat level
 					60, // attack
 					60, // strength
 					42, // defence
 					60, // ranged
 					43, // prayer
 					60, // magic
-					0   // combat level (no limit)
+					voidCombat  // combat level target
 				);
 			
 			case MED_LEVEL:
+				// Med Level: 70/70/70/70/70/70
+				int medCombat = calculator.calculateCombatLevel(70, 70, 70, 70, 70, 70, 70);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					medCombat, // calculated combat level
 					70, // attack
 					70, // strength
 					70, // defence
 					70, // ranged
 					70, // prayer
 					70, // magic
-					0   // combat level (no limit)
+					medCombat  // combat level target
 				);
 			
 			case MAIN:
+				// Main Account: 99/99/99/99/99/99
+				int mainCombat = calculator.calculateCombatLevel(99, 99, 99, 99, 99, 99, 99);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					mainCombat, // calculated combat level
 					99, // attack
 					99, // strength
 					99, // defence
 					99, // ranged
 					99, // prayer
 					99, // magic
-					0   // combat level (no limit)
+					mainCombat  // combat level target
 				);
 			
 			case RANGE_TANK:
+				// Range Tank: 60/60/99/99/70/60
+				int rangeTankCombat = calculator.calculateCombatLevel(60, 60, 99, 99, 70, 60, 99);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					rangeTankCombat, // calculated combat level
 					60, // attack
 					60, // strength
 					99, // defence
 					99, // ranged
 					70, // prayer
 					60, // magic
-					0   // combat level (no limit)
+					rangeTankCombat  // combat level target
 				);
 			
 			case MAGE_TANK:
+				// Mage Tank: 60/60/99/60/70/99
+				int mageTankCombat = calculator.calculateCombatLevel(60, 60, 99, 60, 70, 99, 99);
 				return new PureBuildLevels(
-					0,  // combat level (no limit)
+					mageTankCombat, // calculated combat level
 					60, // attack
 					60, // strength
 					99, // defence
 					60, // ranged
 					70, // prayer
 					99, // magic
-					0   // combat level (no limit)
+					mageTankCombat  // combat level target
 				);
 			
 			case CUSTOM:
@@ -113,15 +130,29 @@ public class PureBuildPresets
 	 */
 	private static PureBuildLevels getCurrentLevelsAsTargets(Client client)
 	{
+		CombatLevelCalculator calculator = new CombatLevelCalculator();
+		
+		// Get current skill levels
+		int attack = client.getRealSkillLevel(Skill.ATTACK);
+		int strength = client.getRealSkillLevel(Skill.STRENGTH);
+		int defence = client.getRealSkillLevel(Skill.DEFENCE);
+		int ranged = client.getRealSkillLevel(Skill.RANGED);
+		int prayer = client.getRealSkillLevel(Skill.PRAYER);
+		int magic = client.getRealSkillLevel(Skill.MAGIC);
+		int hitpoints = client.getRealSkillLevel(Skill.HITPOINTS);
+		
+		// Calculate current combat level
+		int currentCombat = calculator.calculateCombatLevel(attack, strength, defence, ranged, prayer, magic, hitpoints);
+		
 		return new PureBuildLevels(
-			0, // combat level (no limit)
-			client.getRealSkillLevel(Skill.ATTACK),
-			client.getRealSkillLevel(Skill.STRENGTH),
-			client.getRealSkillLevel(Skill.DEFENCE),
-			client.getRealSkillLevel(Skill.RANGED),
-			client.getRealSkillLevel(Skill.PRAYER),
-			client.getRealSkillLevel(Skill.MAGIC),
-			0  // combat level (no limit)
+			currentCombat, // current combat level
+			attack,
+			strength,
+			defence,
+			ranged,
+			prayer,
+			magic,
+			currentCombat  // use current combat level as target
 		);
 	}
 

@@ -11,7 +11,11 @@ public class CombatLevelCalculator
 {
 	/**
 	 * Calculate combat level based on combat skills
-	 * Formula: floor(0.25 * (def + hp + floor(prayer/2)) + 0.325 * (att + str + range + mage))
+	 * Formula from OSRS Wiki: Base = 0.25 × (Defence + Hitpoints + ⌊Prayer ÷ 2⌋)
+	 * Melee = 0.325 × (Attack + Strength)
+	 * Ranged = 0.325 × ⌊Ranged × 1.5⌋
+	 * Magic = 0.325 × ⌊Magic × 1.5⌋
+	 * Final = ⌊Base + max(Melee, Ranged, Magic)⌋
 	 * 
 	 * @param attack Attack level
 	 * @param strength Strength level
@@ -23,26 +27,17 @@ public class CombatLevelCalculator
 	 */
 	public int calculateCombatLevel(int attack, int strength, int defence, int ranged, int prayer, int magic)
 	{
-		// Calculate melee combat level
-		int meleeCombat = attack + strength;
-		
-		// Calculate magic combat level
-		int magicCombat = magic + magic; // Magic is counted twice
-		
-		// Calculate ranged combat level
-		int rangedCombat = ranged + ranged; // Ranged is counted twice
-		
-		// Use the highest combat style
-		int highestCombat = Math.max(meleeCombat, Math.max(magicCombat, rangedCombat));
-		
-		// Calculate base combat level
-		int baseCombat = (int) Math.floor(0.25 * (defence + 10 + Math.floor(prayer / 2.0)) + 0.325 * highestCombat);
-		
-		return baseCombat;
+		// Use default hitpoints of 10 for new accounts
+		return calculateCombatLevel(attack, strength, defence, ranged, prayer, magic, 10);
 	}
 
 	/**
 	 * Calculate combat level with hitpoints (if available)
+	 * Formula from OSRS Wiki: Base = 0.25 × (Defence + Hitpoints + ⌊Prayer ÷ 2⌋)
+	 * Melee = 0.325 × (Attack + Strength)
+	 * Ranged = 0.325 × ⌊Ranged × 1.5⌋
+	 * Magic = 0.325 × ⌊Magic × 1.5⌋
+	 * Final = ⌊Base + max(Melee, Ranged, Magic)⌋
 	 * 
 	 * @param attack Attack level
 	 * @param strength Strength level
@@ -55,22 +50,23 @@ public class CombatLevelCalculator
 	 */
 	public int calculateCombatLevel(int attack, int strength, int defence, int ranged, int prayer, int magic, int hitpoints)
 	{
-		// Calculate melee combat level
-		int meleeCombat = attack + strength;
+		// Calculate base combat level: 0.25 × (Defence + Hitpoints + ⌊Prayer ÷ 2⌋)
+		double base = 0.25 * (defence + hitpoints + Math.floor(prayer / 2.0));
 		
-		// Calculate magic combat level
-		int magicCombat = magic + magic; // Magic is counted twice
+		// Calculate melee combat level: 0.325 × (Attack + Strength)
+		double melee = 0.325 * (attack + strength);
 		
-		// Calculate ranged combat level
-		int rangedCombat = ranged + ranged; // Ranged is counted twice
+		// Calculate ranged combat level: 0.325 × ⌊Ranged × 1.5⌋
+		double rangedCombat = 0.325 * Math.floor(ranged * 1.5);
+		
+		// Calculate magic combat level: 0.325 × ⌊Magic × 1.5⌋
+		double magicCombat = 0.325 * Math.floor(magic * 1.5);
 		
 		// Use the highest combat style
-		int highestCombat = Math.max(meleeCombat, Math.max(magicCombat, rangedCombat));
+		double highestCombat = Math.max(melee, Math.max(rangedCombat, magicCombat));
 		
-		// Calculate base combat level with hitpoints
-		int baseCombat = (int) Math.floor(0.25 * (defence + hitpoints + Math.floor(prayer / 2.0)) + 0.325 * highestCombat);
-		
-		return baseCombat;
+		// Final combat level: ⌊Base + max(Melee, Ranged, Magic)⌋
+		return (int) Math.floor(base + highestCombat);
 	}
 
 	/**
