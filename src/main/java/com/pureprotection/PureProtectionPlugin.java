@@ -16,6 +16,9 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import com.pureprotection.config.PureProtectionConfig;
 import com.pureprotection.protection.LevelMonitor;
 import com.pureprotection.protection.ActionBlocker;
+import com.pureprotection.protection.CombatProtection;
+import com.pureprotection.protection.EquipmentProtection;
+import com.pureprotection.protection.PrayerProtection;
 import com.pureprotection.ui.PureProtectionOverlay;
 
 @Slf4j
@@ -44,6 +47,15 @@ public class PureProtectionPlugin extends Plugin
 	@Inject
 	private ActionBlocker actionBlocker;
 
+	@Inject
+	private CombatProtection combatProtection;
+
+	@Inject
+	private EquipmentProtection equipmentProtection;
+
+	@Inject
+	private PrayerProtection prayerProtection;
+
 	@Override
 	protected void startUp() throws Exception
 	{
@@ -52,6 +64,9 @@ public class PureProtectionPlugin extends Plugin
 		// Initialize protection systems
 		levelMonitor.initialize();
 		actionBlocker.initialize();
+		combatProtection.initialize();
+		equipmentProtection.initialize();
+		prayerProtection.initialize();
 		
 		// Add overlay if enabled
 		if (config.showOverlay())
@@ -68,6 +83,9 @@ public class PureProtectionPlugin extends Plugin
 		// Cleanup
 		levelMonitor.shutdown();
 		actionBlocker.shutdown();
+		combatProtection.shutdown();
+		equipmentProtection.shutdown();
+		prayerProtection.shutdown();
 		
 		// Remove overlay
 		overlayManager.remove(overlay);

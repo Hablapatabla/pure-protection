@@ -79,6 +79,30 @@ public interface PureProtectionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "enableAttackStyleProtection",
+		name = "Enable Attack Style Protection",
+		description = "Protect against attack style changes that would gain unwanted XP",
+		section = protectionSection,
+		position = 4
+	)
+	default boolean enableAttackStyleProtection()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "enablePrayerProtection",
+		name = "Enable Prayer Protection",
+		description = "Protect against prayer activation that would gain unwanted XP",
+		section = protectionSection,
+		position = 5
+	)
+	default boolean enablePrayerProtection()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "targetCombatLevel",
 		name = "Target Combat Level",
 		description = "Desired combat level (0 = no limit)",
