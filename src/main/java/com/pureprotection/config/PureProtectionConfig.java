@@ -10,25 +10,44 @@ import net.runelite.client.config.Range;
 public interface PureProtectionConfig extends Config
 {
 	@ConfigSection(
+		name = "Pure Build Preset",
+		description = "Select a pure build type or use custom settings",
+		position = 0
+	)
+	String presetSection = "preset";
+
+	@ConfigSection(
 		name = "Protection Settings",
 		description = "Core protection configuration",
-		position = 0
+		position = 1
 	)
 	String protectionSection = "protection";
 
 	@ConfigSection(
 		name = "Target Levels",
 		description = "Configure target levels for each skill",
-		position = 1
+		position = 2
 	)
 	String levelsSection = "levels";
 
 	@ConfigSection(
 		name = "UI Settings",
 		description = "User interface configuration",
-		position = 2
+		position = 3
 	)
 	String uiSection = "ui";
+
+	@ConfigItem(
+		keyName = "pureBuildPreset",
+		name = "Pure Build Type",
+		description = "Select a pure build type to automatically configure target levels",
+		section = presetSection,
+		position = 0
+	)
+	default PureBuildPreset pureBuildPreset()
+	{
+		return PureBuildPreset.CUSTOM;
+	}
 
 	@ConfigItem(
 		keyName = "protectionMode",
@@ -246,6 +265,31 @@ public interface PureProtectionConfig extends Config
 		public String toString()
 		{
 			return description;
+		}
+	}
+
+	enum PureBuildPreset
+	{
+		CUSTOM("Custom - Use current levels"),
+		ONE_DEF_PURE("1 Defence Pure"),
+		ZERKER("Zerker (45 Defence)"),
+		VOID_PURE("Void Pure (42 Defence)"),
+		MED_LEVEL("Med Level (70 Defence)"),
+		MAIN("Main Account (99 Defence)"),
+		RANGE_TANK("Range Tank (99 Defence, 99 Ranged)"),
+		MAGE_TANK("Mage Tank (99 Defence, 99 Magic)");
+
+		private final String displayName;
+
+		PureBuildPreset(String displayName)
+		{
+			this.displayName = displayName;
+		}
+
+		@Override
+		public String toString()
+		{
+			return displayName;
 		}
 	}
 }

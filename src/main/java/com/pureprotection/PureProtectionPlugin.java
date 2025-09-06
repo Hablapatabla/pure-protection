@@ -8,12 +8,14 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.StatChanged;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import com.pureprotection.config.PureProtectionConfig;
+import com.pureprotection.config.PresetManager;
 import com.pureprotection.protection.LevelMonitor;
 import com.pureprotection.protection.ActionBlocker;
 import com.pureprotection.protection.CombatProtection;
@@ -56,10 +58,16 @@ public class PureProtectionPlugin extends Plugin
 	@Inject
 	private PrayerProtection prayerProtection;
 
+	@Inject
+	private PresetManager presetManager;
+
 	@Override
 	protected void startUp() throws Exception
 	{
 		log.info("Pure Protection started!");
+		
+		// Initialize configuration if needed
+		presetManager.initializeIfNeeded();
 		
 		// Initialize protection systems
 		levelMonitor.initialize();
@@ -113,6 +121,21 @@ public class PureProtectionPlugin extends Plugin
 	{
 		// Monitor skill level changes
 		levelMonitor.onStatChanged(statChanged);
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged configChanged)
+	{
+		// Handle preset changes
+		if ("pureprotection".equals(configChanged.getGroup()) && 
+			"pureBuildPreset".equals(configChanged.getKey()))
+		{
+			PureProtectionConfig.PureBuildPreset newPreset = config.pureBuildPreset();
+			log.info("Pure build preset changed to: {}", newPreset);
+			
+			// Apply the new preset
+			presetManager.applyPreset(newPreset);
+		}
 	}
 
 	@Provides
