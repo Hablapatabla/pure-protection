@@ -58,13 +58,6 @@ public class PureProtectionPlugin extends Plugin
 		{
 			overlayManager.add(overlay);
 		}
-		
-		// Show startup message
-		if (config.showWarnings())
-		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", 
-				"Pure Protection: Protection system activated", null);
-		}
 	}
 
 	@Override
@@ -78,13 +71,6 @@ public class PureProtectionPlugin extends Plugin
 		
 		// Remove overlay
 		overlayManager.remove(overlay);
-		
-		// Show shutdown message
-		if (config.showWarnings())
-		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", 
-				"Pure Protection: Protection system deactivated", null);
-		}
 	}
 
 	@Subscribe
@@ -94,6 +80,13 @@ public class PureProtectionPlugin extends Plugin
 		{
 			// Initialize level monitoring when player logs in
 			levelMonitor.onPlayerLogin();
+			
+			// Show startup message when player logs in (safe to call here)
+			if (config.showWarnings())
+			{
+				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", 
+					"Pure Protection: Protection system activated", null);
+			}
 		}
 	}
 
