@@ -145,6 +145,19 @@ public class PureProtectionPlugin extends Plugin
 			
 			// Apply the new preset immediately
 			presetManager.applyPreset(newPreset);
+			
+			// Trigger combat protection widget update after preset change
+			combatProtection.triggerWidgetUpdate();
+		}
+		
+		// Also trigger widget update for any combat-related config changes
+		if ("pureprotection".equals(configChanged.getGroup()) && 
+			(configChanged.getKey().contains("target") || 
+			 configChanged.getKey().contains("enable") ||
+			 configChanged.getKey().contains("protection")))
+		{
+			log.info("Combat-related config changed, triggering widget update");
+			combatProtection.triggerWidgetUpdate();
 		}
 	}
 

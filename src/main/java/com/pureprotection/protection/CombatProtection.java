@@ -60,6 +60,14 @@ public class CombatProtection
 		initialized = true;
 		updateWarnedSkills();
 		log.info("Warned skills after initialization: {}", warnedSkills);
+		
+		// Manually trigger widget processing on initialization
+		if (config.enableAttackStyleProtection())
+		{
+			log.info("Manually triggering widget processing on initialization");
+			updateWidgetsToHide(true);
+			processWidgets();
+		}
 	}
 
 	public void shutdown()
@@ -159,10 +167,27 @@ public class CombatProtection
 		// Update combat widgets when skill levels change
 		if (isCombatSkill(statChanged.getSkill()))
 		{
+			log.info("Stat changed for {}, updating widgets", statChanged.getSkill());
 			updateWarnedSkills();
 			updateWidgetsToHide(true);
 			processWidgets();
 		}
+	}
+	
+	/**
+	 * Manually trigger widget processing - call this when config changes
+	 */
+	public void triggerWidgetUpdate()
+	{
+		if (!initialized || !config.enableCombatProtection())
+		{
+			return;
+		}
+		
+		log.info("Manually triggering widget update");
+		updateWarnedSkills();
+		updateWidgetsToHide(true);
+		processWidgets();
 	}
 
 	/**
