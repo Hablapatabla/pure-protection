@@ -57,6 +57,7 @@ public class CombatProtection
 	private final Set<Skill> warnedSkills = EnumSet.noneOf(Skill.class);
 	// Weapon type, component, hidden
 	private final Table<Integer, Integer, Boolean> widgetsToHide = HashBasedTable.create();
+	private int widgetCheckTicks = 0;
 
 	public void initialize()
 	{
@@ -107,6 +108,20 @@ public class CombatProtection
 
 		// Monitor attack style changes
 		monitorAttackStyle();
+		
+		// Periodically check if combat interface is loaded and process widgets if needed
+		widgetCheckTicks++;
+		if (widgetCheckTicks >= 10) // Check every 10 ticks (6 seconds)
+		{
+			widgetCheckTicks = 0;
+			if (isCombatInterfaceLoaded() && widgetsToHide.isEmpty())
+			{
+				log.info("Combat interface detected on periodic check, processing widgets");
+				updateWarnedSkills();
+				updateWidgetsToHide(true);
+				processWidgets();
+			}
+		}
 	}
 
 	@Subscribe
@@ -149,6 +164,9 @@ public class CombatProtection
 		{
 			return;
 		}
+
+		// Debug: log all widget load events to see what's happening
+		log.info("Widget loaded: groupId={} (0x{})", event.getGroupId(), Integer.toHexString(event.getGroupId()));
 
 		// Monitor combat interface changes
 		// Check for combat interface group ID (0x0251_0000 = 38862848)
