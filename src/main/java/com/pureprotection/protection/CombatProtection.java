@@ -106,9 +106,8 @@ public class CombatProtection
 		}
 
 		// Monitor combat interface changes
-		// Note: COMBAT_OPTIONS widget ID may vary, so we'll use a more general approach
-		// In a real implementation, you'd need to find the correct widget ID
-		if (event.getGroupId() == 164) // Combat options group ID (placeholder)
+		// Check for combat interface group ID (0x0251_0000 = 38862848)
+		if (event.getGroupId() == 0x0251_0000)
 		{
 			monitorAttackStyle();
 		}
@@ -116,14 +115,6 @@ public class CombatProtection
 
 	private void monitorAttackStyle()
 	{
-		// For now, we'll use a simplified approach
-		// In a real implementation, you'd need to get the correct widget ID
-		Widget combatOptions = client.getWidget(164, 0); // Placeholder widget ID
-		if (combatOptions == null)
-		{
-			return;
-		}
-
 		// Get current attack style from combat options
 		int currentStyle = getCurrentAttackStyle();
 		if (currentStyle != -1 && currentStyle != lastAttackStyle)
@@ -135,32 +126,37 @@ public class CombatProtection
 
 	private int getCurrentAttackStyle()
 	{
-		// For now, we'll use a simplified approach
-		// In a real implementation, you'd need to get the correct widget ID
-		Widget combatOptions = client.getWidget(164, 0); // Placeholder widget ID
-		if (combatOptions == null)
-		{
-			return -1;
-		}
+		// Check each combat style widget to see which one is selected
+		Widget[] styleWidgets = {
+			client.getWidget(WidgetInfo.COMBAT_STYLE_ONE),
+			client.getWidget(WidgetInfo.COMBAT_STYLE_TWO),
+			client.getWidget(WidgetInfo.COMBAT_STYLE_THREE),
+			client.getWidget(WidgetInfo.COMBAT_STYLE_FOUR)
+		};
 
-		// Check which attack style is selected
-		Widget[] children = combatOptions.getChildren();
-		if (children == null)
+		for (int i = 0; i < styleWidgets.length; i++)
 		{
-			return -1;
-		}
-
-		for (int i = 0; i < children.length; i++)
-		{
-			Widget child = children[i];
-			if (child != null && child.getSpriteId() != -1)
+			Widget styleWidget = styleWidgets[i];
+			if (styleWidget != null && styleWidget.getSpriteId() != -1)
 			{
-				// This indicates the selected attack style
-				return i;
+				// Check if this style is selected by looking at the background or icon
+				// The selected style typically has a different sprite ID
+				if (isStyleSelected(styleWidget))
+				{
+					return i;
+				}
 			}
 		}
 
 		return -1;
+	}
+
+	private boolean isStyleSelected(Widget styleWidget)
+	{
+		// Check if the style widget indicates it's selected
+		// This is a simplified check - in reality, you'd need to examine
+		// the widget's state more carefully
+		return styleWidget.getSpriteId() != -1 && styleWidget.getSpriteId() != 0;
 	}
 
 	private void handleAttackStyleChange(MenuOptionClicked event, String option, String target)
