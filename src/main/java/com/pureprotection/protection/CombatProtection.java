@@ -66,24 +66,9 @@ public class CombatProtection
 		updateWarnedSkills();
 		log.info("Warned skills after initialization: {}", warnedSkills);
 		
-		// Manually trigger widget processing on initialization - must be on client thread
-		if (config.enableAttackStyleProtection())
-		{
-			log.info("Manually triggering widget processing on initialization");
-			clientThread.invoke(() -> {
-				// Check if combat interface is loaded before processing widgets
-				if (isCombatInterfaceLoaded())
-				{
-					log.info("Combat interface is loaded, processing widgets");
-					updateWidgetsToHide(true);
-					processWidgets();
-				}
-				else
-				{
-					log.info("Combat interface not loaded yet, will process when it loads");
-				}
-			});
-		}
+		// Don't process widgets on initialization - wait for player levels to be loaded
+		// The periodic check will handle it once levels are available
+		log.info("Initialization complete, will process widgets when player levels are loaded");
 	}
 
 	public void shutdown()
@@ -114,7 +99,11 @@ public class CombatProtection
 		if (widgetCheckTicks >= 10) // Check every 10 ticks (6 seconds)
 		{
 			widgetCheckTicks = 0;
-			if (isCombatInterfaceLoaded() && widgetsToHide.isEmpty())
+			boolean interfaceLoaded = isCombatInterfaceLoaded();
+			boolean widgetsEmpty = widgetsToHide.isEmpty();
+			log.info("Periodic check: interfaceLoaded={}, widgetsEmpty={}, warnedSkills={}", interfaceLoaded, widgetsEmpty, warnedSkills);
+			
+			if (interfaceLoaded && widgetsEmpty && !warnedSkills.isEmpty())
 			{
 				log.info("Combat interface detected on periodic check, processing widgets");
 				updateWarnedSkills();
@@ -213,8 +202,10 @@ public class CombatProtection
 		{
 			log.info("Stat changed for {}, updating widgets", statChanged.getSkill());
 			updateWarnedSkills();
-			updateWidgetsToHide(true);
-			processWidgets();
+			clientThread.invoke(() -> {
+				updateWidgetsToHide(true);
+				processWidgets();
+			});
 		}
 	}
 	
