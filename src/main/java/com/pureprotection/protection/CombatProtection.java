@@ -70,8 +70,17 @@ public class CombatProtection
 		{
 			log.info("Manually triggering widget processing on initialization");
 			clientThread.invoke(() -> {
-				updateWidgetsToHide(true);
-				processWidgets();
+				// Check if combat interface is loaded before processing widgets
+				if (isCombatInterfaceLoaded())
+				{
+					log.info("Combat interface is loaded, processing widgets");
+					updateWidgetsToHide(true);
+					processWidgets();
+				}
+				else
+				{
+					log.info("Combat interface not loaded yet, will process when it loads");
+				}
 			});
 		}
 	}
@@ -145,7 +154,16 @@ public class CombatProtection
 		// Check for combat interface group ID (0x0251_0000 = 38862848)
 		if (event.getGroupId() == 0x0251_0000)
 		{
+			log.info("Combat interface widget loaded, processing widgets");
 			monitorAttackStyle();
+			
+			// Process widgets when combat interface loads
+			if (config.enableAttackStyleProtection())
+			{
+				updateWarnedSkills();
+				updateWidgetsToHide(true);
+				processWidgets();
+			}
 		}
 	}
 
@@ -612,6 +630,16 @@ public class CombatProtection
 		return skill == Skill.ATTACK || skill == Skill.STRENGTH || skill == Skill.DEFENCE ||
 			   skill == Skill.RANGED || skill == Skill.PRAYER || skill == Skill.MAGIC ||
 			   skill == Skill.HITPOINTS;
+	}
+
+	/**
+	 * Check if the combat interface is currently loaded
+	 */
+	private boolean isCombatInterfaceLoaded()
+	{
+		// Check if any of the combat interface widgets exist
+		Widget combatWidget = client.getWidget(InterfaceID.CombatInterface._0);
+		return combatWidget != null;
 	}
 
 	/**
