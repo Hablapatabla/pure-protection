@@ -22,6 +22,8 @@ public class LevelMonitor
 	@Inject
 	private PureProtectionConfig config;
 
+	private CombatProtection combatProtection;
+
 
 	private final Map<Skill, Integer> currentLevels = new HashMap<>();
 	private final Map<Skill, Integer> targetLevels = new HashMap<>();
@@ -35,6 +37,11 @@ public class LevelMonitor
 		updateTargetLevels();
 	}
 
+	public void setCombatProtection(CombatProtection combatProtection)
+	{
+		this.combatProtection = combatProtection;
+	}
+
 	public void shutdown()
 	{
 		log.info("LevelMonitor shutdown");
@@ -43,21 +50,42 @@ public class LevelMonitor
 		initialized = false;
 	}
 
+	/**
+	 * Refresh target levels from config. Call this on config changes.
+	 */
+	public void refreshTargetsFromConfig()
+	{
+		updateTargetLevels();
+		log.info("Target levels refreshed from config");
+	}
+
 	public void onPlayerLogin()
 	{
 		if (!initialized)
 		{
 			updateCurrentLevels();
-			initialized = true;
-			log.info("Player levels loaded - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
-				currentCombatLevel,
-				currentLevels.getOrDefault(Skill.ATTACK, 0),
-				currentLevels.getOrDefault(Skill.STRENGTH, 0),
-				currentLevels.getOrDefault(Skill.DEFENCE, 0),
-				currentLevels.getOrDefault(Skill.RANGED, 0),
-				currentLevels.getOrDefault(Skill.PRAYER, 0),
-				currentLevels.getOrDefault(Skill.MAGIC, 0)
-			);
+			if (hasRealCombatLevels())
+			{
+				initialized = true;
+				log.info("Player levels loaded - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
+					currentCombatLevel,
+					currentLevels.getOrDefault(Skill.ATTACK, 0),
+					currentLevels.getOrDefault(Skill.STRENGTH, 0),
+					currentLevels.getOrDefault(Skill.DEFENCE, 0),
+					currentLevels.getOrDefault(Skill.RANGED, 0),
+					currentLevels.getOrDefault(Skill.PRAYER, 0),
+					currentLevels.getOrDefault(Skill.MAGIC, 0)
+				);
+				if (combatProtection != null)
+				{
+					log.info("Triggering widget processing after player levels loaded");
+					combatProtection.onPlayerLevelsLoaded();
+				}
+			}
+			else
+			{
+				log.info("Deferring initialization: combat skills not loaded yet (all zero)");
+			}
 		}
 	}
 
@@ -90,8 +118,37 @@ public class LevelMonitor
 			}
 		}
 
+		// If we were waiting for real levels, finish initialization once any combat level becomes non-zero
+		if (!initialized && isCombatSkill(skill) && hasRealCombatLevels())
+		{
+			initialized = true;
+			log.info("Player levels loaded via StatChanged - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
+				currentCombatLevel,
+				currentLevels.getOrDefault(Skill.ATTACK, 0),
+				currentLevels.getOrDefault(Skill.STRENGTH, 0),
+				currentLevels.getOrDefault(Skill.DEFENCE, 0),
+				currentLevels.getOrDefault(Skill.RANGED, 0),
+				currentLevels.getOrDefault(Skill.PRAYER, 0),
+				currentLevels.getOrDefault(Skill.MAGIC, 0)
+			);
+			if (combatProtection != null)
+			{
+				combatProtection.onPlayerLevelsLoaded();
+			}
+		}
+
 		// Check for level violations
 		checkLevelViolation(skill, newLevel, oldLevel);
+	}
+
+	private boolean hasRealCombatLevels()
+	{
+		return currentLevels.getOrDefault(Skill.ATTACK, 0) > 0
+			|| currentLevels.getOrDefault(Skill.STRENGTH, 0) > 0
+			|| currentLevels.getOrDefault(Skill.DEFENCE, 0) > 0
+			|| currentLevels.getOrDefault(Skill.RANGED, 0) > 0
+			|| currentLevels.getOrDefault(Skill.PRAYER, 0) > 0
+			|| currentLevels.getOrDefault(Skill.MAGIC, 0) > 0;
 	}
 
 	private void updateCurrentLevels()

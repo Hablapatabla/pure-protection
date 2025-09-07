@@ -1,16 +1,12 @@
 package com.pureprotection.protection;
 
+import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.Table;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Client;
-import com.google.common.collect.HashBasedTable;
-import com.google.common.collect.Table;
-import net.runelite.api.events.GameTick;
-import net.runelite.api.events.MenuOptionClicked;
-import net.runelite.api.events.WidgetLoaded;
-import net.runelite.api.events.ScriptPostFired;
-import net.runelite.api.events.StatChanged;
+import net.runelite.api.*;
+import net.runelite.api.events.*;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.ScriptID;
@@ -18,24 +14,24 @@ import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.EnumID;
 import net.runelite.api.ParamID;
-import net.runelite.api.StructComposition;
-import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import com.pureprotection.config.PureProtectionConfig;
-import com.pureprotection.protection.ActionBlocker.ActionType;
-import com.pureprotection.protection.ActionBlocker.RiskLevel;
+import com.pureprotection.protection.LevelMonitor;
+
 import java.util.EnumSet;
 import java.util.Set;
 
-/**
- * Combat-specific protection system
- * Handles attack style changes, equipment restrictions, and prayer protection
- * Based on Attack Styles plugin behavior
- */
 @Slf4j
 @Singleton
 public class CombatProtection
 {
+	private int equippedWeaponTypeVarbit = -1;
+	private final Set<Skill> warnedSkills = EnumSet.noneOf(Skill.class);
+	// Weapon type, component, hidden
+	private final Table<Integer, Integer, Boolean> widgetsToHide = HashBasedTable.create();
+
 	@Inject
 	private Client client;
 
@@ -48,237 +44,196 @@ public class CombatProtection
 	@Inject
 	private LevelMonitor levelMonitor;
 
-	@Inject
-	private ActionBlocker actionBlocker;
-
-	private int lastAttackStyle = -1;
 	private boolean initialized = false;
-	private int equippedWeaponTypeVarbit = -1;
-	private final Set<Skill> warnedSkills = EnumSet.noneOf(Skill.class);
-	// Weapon type, component, hidden
-	private final Table<Integer, Integer, Boolean> widgetsToHide = HashBasedTable.create();
-	private int widgetCheckTicks = 0;
 
 	public void initialize()
 	{
 		log.info("CombatProtection initialized");
 		initialized = true;
-		updateWarnedSkills();
-		log.info("Warned skills after initialization: {}", warnedSkills);
-		
-		// Don't process widgets on initialization - wait for player levels to be loaded
-		// The periodic check will handle it once levels are available
-		log.info("Initialization complete, will process widgets when player levels are loaded");
+
+		clientThread.invoke(() ->
+		{
+			if (client.getGameState() == GameState.LOGGED_IN)
+			{
+				equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+				// Don't call resetWarnings() here - wait for player levels to load
+			}
+		});
 	}
 
 	public void shutdown()
 	{
 		log.info("CombatProtection shutdown");
 		initialized = false;
-		// Clear all hidden widgets - must be on client thread
-		clientThread.invoke(() -> {
+		clientThread.invokeLater(() ->
+		{
 			updateWidgetsToHide(false);
 			processWidgets();
 		});
 		warnedSkills.clear();
 	}
 
-	@Subscribe
-	public void onGameTick(GameTick gameTick)
+	/**
+	 * Call this when player levels are loaded to initialize warned skills
+	 */
+	public void onPlayerLevelsLoaded()
 	{
-		if (!initialized || !config.enableCombatProtection() || !config.enableAttackStyleProtection())
+		if (!initialized)
 		{
 			return;
 		}
-
-		// Monitor attack style changes
-		monitorAttackStyle();
 		
-		// Periodically check if combat interface is loaded and process widgets if needed
-		widgetCheckTicks++;
-		if (widgetCheckTicks >= 10) // Check every 10 ticks (6 seconds)
+		log.info("Player levels loaded, initializing warned skills");
+		clientThread.invoke(() ->
 		{
-			widgetCheckTicks = 0;
-			boolean interfaceLoaded = isCombatInterfaceLoaded();
-			boolean widgetsEmpty = widgetsToHide.isEmpty();
-			log.info("Periodic check: interfaceLoaded={}, widgetsEmpty={}, warnedSkills={}", interfaceLoaded, widgetsEmpty, warnedSkills);
-			
-			if (interfaceLoaded && widgetsEmpty && !warnedSkills.isEmpty())
-			{
-				log.info("Combat interface detected on periodic check, processing widgets");
-				updateWarnedSkills();
-				updateWidgetsToHide(true);
-				processWidgets();
-			}
-		}
-	}
-
-	@Subscribe
-	public void onMenuOptionClicked(MenuOptionClicked event)
-	{
-		if (!initialized || !config.enableCombatProtection())
-		{
-			return;
-		}
-
-		String option = event.getMenuOption();
-		String target = event.getMenuTarget();
-
-		// Check for attack style changes
-		if (config.enableAttackStyleProtection() && 
-			(option.contains("Attack style") || option.contains("Combat style")))
-		{
-			handleAttackStyleChange(event, option, target);
-		}
-
-		// Check for equipment changes
-		if (config.enableEquipmentProtection() && 
-			(option.contains("Wear") || option.contains("Equip") || option.contains("Wield")))
-		{
-			handleEquipmentChange(event, option, target);
-		}
-
-		// Check for prayer activation
-		if (config.enablePrayerProtection() && 
-			option.contains("Activate") && target.contains("prayer"))
-		{
-			handlePrayerActivation(event, option, target);
-		}
-	}
-
-	@Subscribe
-	public void onWidgetLoaded(WidgetLoaded event)
-	{
-		if (!initialized || !config.enableCombatProtection())
-		{
-			return;
-		}
-
-		// Debug: log all widget load events to see what's happening
-		log.info("Widget loaded: groupId={} (0x{})", event.getGroupId(), Integer.toHexString(event.getGroupId()));
-
-		// Monitor combat interface changes
-		// Check for combat interface group ID (0x0251_0000 = 38862848)
-		if (event.getGroupId() == 0x0251_0000)
-		{
-			log.info("Combat interface widget loaded, processing widgets");
-			monitorAttackStyle();
-			
-			// Process widgets when combat interface loads
-			if (config.enableAttackStyleProtection())
-			{
-				updateWarnedSkills();
-				updateWidgetsToHide(true);
-				processWidgets();
-			}
-		}
+			// Refresh weapon type
+			equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+			resetWarnings();
+			updateWidgetsToHide(true);
+			processWidgets();
+		});
 	}
 
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired scriptPostFired)
 	{
-		if (!initialized || !config.enableCombatProtection())
-		{
-			return;
-		}
-
 		if (scriptPostFired.getScriptId() == ScriptID.COMBAT_INTERFACE_SETUP)
 		{
-			log.info("Combat interface setup script fired, processing widgets");
 			processWidgets();
+		}
+	}
+
+	/**
+	 * Hide or unhide widgets depending on widgetsToHide
+	 */
+	private void processWidgets()
+	{
+		final var row = widgetsToHide.row(equippedWeaponTypeVarbit);
+		for (int componentId : row.keySet())
+		{
+			boolean hide = widgetsToHide.get(equippedWeaponTypeVarbit, componentId);
+			hideWidget(client.getWidget(componentId), hide);
+		}
+	}
+
+	@Subscribe
+	public void onVarbitChanged(VarbitChanged event)
+	{
+		if (event.getVarbitId() == VarbitID.COMBAT_WEAPON_CATEGORY)
+		{
+			final int currentEquippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+
+			boolean weaponSwitch = currentEquippedWeaponTypeVarbit != equippedWeaponTypeVarbit;
+
+			equippedWeaponTypeVarbit = currentEquippedWeaponTypeVarbit;
+
+			updateWidgetsToHide(true);
+
+			// this is required because the widgets need to be hidden prior to interface tick, which is soon after this,
+			// and before the client tick event.
+			if (weaponSwitch)
+			{
+				processWidgets();
+			}
 		}
 	}
 
 	@Subscribe
 	public void onStatChanged(StatChanged statChanged)
 	{
-		if (!initialized || !config.enableCombatProtection())
+		if (!initialized)
 		{
 			return;
 		}
 
-		// Update combat widgets when skill levels change
-		if (isCombatSkill(statChanged.getSkill()))
+		// Recompute warned skills as real levels stream in on login
+		if (statChanged.getSkill() == Skill.ATTACK
+			|| statChanged.getSkill() == Skill.STRENGTH
+			|| statChanged.getSkill() == Skill.DEFENCE
+			|| statChanged.getSkill() == Skill.RANGED
+			|| statChanged.getSkill() == Skill.PRAYER
+			|| statChanged.getSkill() == Skill.MAGIC)
 		{
-			log.info("Stat changed for {}, updating widgets", statChanged.getSkill());
-			updateWarnedSkills();
-			clientThread.invoke(() -> {
+			clientThread.invoke(() ->
+			{
+				resetWarnings();
 				updateWidgetsToHide(true);
 				processWidgets();
 			});
 		}
 	}
-	
-	/**
-	 * Manually trigger widget processing - call this when config changes
-	 */
-	public void triggerWidgetUpdate()
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!initialized || !config.enableCombatProtection())
+		if (event.getGroup().equals("pureprotection"))
 		{
-			return;
+			clientThread.invoke(() ->
+			{
+				resetWarnings();
+				updateWidgetsToHide(true);
+				processWidgets();
+			});
 		}
-		
-		log.info("Manually triggering widget update");
-		updateWarnedSkills();
-		clientThread.invoke(() -> {
-			updateWidgetsToHide(true);
-			processWidgets();
-		});
 	}
 
-	/**
-	 * Update which skills should be warned for based on current vs target levels
-	 */
-	private void updateWarnedSkills()
+	private void resetWarnings()
 	{
 		warnedSkills.clear();
 		
-		// Check each combat skill
-		Skill[] combatSkills = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.PRAYER, Skill.MAGIC};
-		
-		for (Skill skill : combatSkills)
+		// Add skills that are at or over target levels
+		if (levelMonitor != null)
 		{
-			int current = client.getRealSkillLevel(skill);
-			int target = getTargetLevel(skill);
-			
-			log.info("Skill {}: current={}, target={}", skill, current, target);
-			
-			// If current level is at or above target, warn for this skill
-			if (target > 0 && current >= target)
+			// Get current and target levels from LevelMonitor
+			int currentAttack = client.getRealSkillLevel(Skill.ATTACK);
+			int targetAttack = levelMonitor.getTargetLevel(Skill.ATTACK);
+			if (currentAttack >= targetAttack && targetAttack > 0)
 			{
-				warnedSkills.add(skill);
-				log.info("Added {} to warned skills (current: {}, target: {})", skill, current, target);
+				warnedSkills.add(Skill.ATTACK);
+			}
+
+			int currentStrength = client.getRealSkillLevel(Skill.STRENGTH);
+			int targetStrength = levelMonitor.getTargetLevel(Skill.STRENGTH);
+			if (currentStrength >= targetStrength && targetStrength > 0)
+			{
+				warnedSkills.add(Skill.STRENGTH);
+			}
+
+			int currentDefence = client.getRealSkillLevel(Skill.DEFENCE);
+			int targetDefence = levelMonitor.getTargetLevel(Skill.DEFENCE);
+			if (currentDefence >= targetDefence && targetDefence > 0)
+			{
+				warnedSkills.add(Skill.DEFENCE);
+			}
+
+			int currentRanged = client.getRealSkillLevel(Skill.RANGED);
+			int targetRanged = levelMonitor.getTargetLevel(Skill.RANGED);
+			if (currentRanged >= targetRanged && targetRanged > 0)
+			{
+				warnedSkills.add(Skill.RANGED);
+			}
+
+			int currentMagic = client.getRealSkillLevel(Skill.MAGIC);
+			int targetMagic = levelMonitor.getTargetLevel(Skill.MAGIC);
+			if (currentMagic >= targetMagic && targetMagic > 0)
+			{
+				warnedSkills.add(Skill.MAGIC);
+			}
+
+			int currentPrayer = client.getRealSkillLevel(Skill.PRAYER);
+			int targetPrayer = levelMonitor.getTargetLevel(Skill.PRAYER);
+			if (currentPrayer >= targetPrayer && targetPrayer > 0)
+			{
+				warnedSkills.add(Skill.PRAYER);
 			}
 		}
 		
-		log.info("Final warned skills: {}", warnedSkills);
+		log.info("Reset warnings: {}", warnedSkills);
 	}
 
-	/**
-	 * Get target level for a skill from config
-	 */
-	private int getTargetLevel(Skill skill)
-	{
-		switch (skill)
-		{
-			case ATTACK: return config.targetAttack();
-			case STRENGTH: return config.targetStrength();
-			case DEFENCE: return config.targetDefence();
-			case RANGED: return config.targetRanged();
-			case PRAYER: return config.targetPrayer();
-			case MAGIC: return config.targetMagic();
-			default: return 0;
-		}
-	}
-
-	/**
-	 * Update widgets to hide based on warned skills - copied from Attack Styles plugin
-	 */
 	private void updateWidgetsToHide(boolean enabled)
 	{
 		AttackStyle[] attackStyles = getWeaponTypeStyles(equippedWeaponTypeVarbit);
-		log.info("Updating widgets to hide for weapon type: {}, enabled: {}, attack styles: {}", equippedWeaponTypeVarbit, enabled, attackStyles.length);
 
 		// Iterate over attack styles
 		for (int i = 0; i < attackStyles.length; i++)
@@ -286,7 +241,6 @@ public class CombatProtection
 			AttackStyle attackStyle = attackStyles[i];
 			if (attackStyle == null)
 			{
-				log.info("Attack style {} is null, skipping", i);
 				continue;
 			}
 
@@ -300,9 +254,7 @@ public class CombatProtection
 				}
 			}
 
-			log.info("Attack style {} ({}) warned: {}", i, attackStyle, warnedSkill);
-
-			// Remove appropriate combat option - copied from Attack Styles plugin
+			// Remove appropriate combat option
 			switch (i)
 			{
 				case 0:
@@ -331,44 +283,6 @@ public class CombatProtection
 		}
 	}
 
-	/**
-	 * Process combat widgets to hide/show based on widgetsToHide table - copied from Attack Styles plugin
-	 */
-	private void processWidgets()
-	{
-		if (!config.enableAttackStyleProtection())
-		{
-			log.info("Attack style protection disabled, skipping widget processing");
-			return;
-		}
-
-		// Get current weapon type
-		equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
-		log.info("Processing widgets for weapon type: {}, widgets to hide: {}", equippedWeaponTypeVarbit, widgetsToHide.row(equippedWeaponTypeVarbit));
-
-		// Hide/show widgets based on table
-		for (int componentId : widgetsToHide.row(equippedWeaponTypeVarbit).keySet())
-		{
-			boolean shouldHide = widgetsToHide.get(equippedWeaponTypeVarbit, componentId);
-			log.info("Hiding widget {}: {}", componentId, shouldHide);
-			hideWidget(client.getWidget(componentId), shouldHide);
-		}
-	}
-
-	/**
-	 * Hide or show a widget - copied from Attack Styles plugin
-	 */
-	private static void hideWidget(Widget widget, boolean hidden)
-	{
-		if (widget != null)
-		{
-			widget.setHidden(hidden);
-		}
-	}
-
-	/**
-	 * Get weapon type styles - copied from Attack Styles plugin
-	 */
 	private AttackStyle[] getWeaponTypeStyles(int weaponType)
 	{
 		// from script4525
@@ -420,235 +334,12 @@ public class CombatProtection
 		return styles;
 	}
 
-	private void monitorAttackStyle()
+	private static void hideWidget(Widget widget, boolean hidden)
 	{
-		// Get current attack style from combat options
-		int currentStyle = getCurrentAttackStyle();
-		if (currentStyle != -1 && currentStyle != lastAttackStyle)
+		if (widget != null)
 		{
-			lastAttackStyle = currentStyle;
-			log.debug("Attack style changed to: {}", currentStyle);
+			widget.setHidden(hidden);
 		}
-	}
-
-	private int getCurrentAttackStyle()
-	{
-		// Check each combat style widget to see which one is selected
-		// Using InterfaceID constants instead of deprecated WidgetInfo
-		int[] styleComponentIds = {
-			InterfaceID.CombatInterface._0,
-			InterfaceID.CombatInterface._1,
-			InterfaceID.CombatInterface._2,
-			InterfaceID.CombatInterface._3
-		};
-
-		for (int i = 0; i < styleComponentIds.length; i++)
-		{
-			Widget styleWidget = client.getWidget(styleComponentIds[i]);
-			if (styleWidget != null && styleWidget.getSpriteId() != -1)
-			{
-				// Check if this style is selected by looking at the background or icon
-				// The selected style typically has a different sprite ID
-				if (isStyleSelected(styleWidget))
-				{
-					return i;
-				}
-			}
-		}
-
-		return -1;
-	}
-
-	private boolean isStyleSelected(Widget styleWidget)
-	{
-		// Check if the style widget indicates it's selected
-		// This is a simplified check - in reality, you'd need to examine
-		// the widget's state more carefully
-		return styleWidget.getSpriteId() != -1 && styleWidget.getSpriteId() != 0;
-	}
-
-	private void handleAttackStyleChange(MenuOptionClicked event, String option, String target)
-	{
-		// Determine which attack style is being selected
-		AttackStyle newStyle = getAttackStyleFromOption(option, target);
-		if (newStyle == null)
-		{
-			return;
-		}
-
-		// Check if this style change would violate targets
-		if (wouldViolateAttackStyleTarget(newStyle))
-		{
-			String message = String.format("Changing to %s attack style may affect your pure build", 
-				newStyle.getDisplayName());
-
-			boolean blocked = actionBlocker.shouldBlockAction(
-				ActionType.ATTACK_STYLE_CHANGE, 
-				message, 
-				RiskLevel.MEDIUM
-			);
-
-			if (blocked)
-			{
-				event.consume();
-				log.warn("Blocked attack style change to: {}", newStyle);
-			}
-		}
-	}
-
-	private void handleEquipmentChange(MenuOptionClicked event, String option, String target)
-	{
-		// Check if equipping this item would affect combat level
-		if (wouldAffectCombatLevel(target))
-		{
-			String message = String.format("Equipping %s may affect your combat level", target);
-
-			boolean blocked = actionBlocker.shouldBlockAction(
-				ActionType.EQUIPMENT_EQUIP, 
-				message, 
-				RiskLevel.HIGH
-			);
-
-			if (blocked)
-			{
-				event.consume();
-				log.warn("Blocked equipment change: {}", target);
-			}
-		}
-	}
-
-	private void handlePrayerActivation(MenuOptionClicked event, String option, String target)
-	{
-		// Check if activating this prayer would gain unwanted XP
-		if (wouldGainUnwantedPrayerXP(target))
-		{
-			String message = String.format("Activating %s may gain unwanted prayer XP", target);
-
-			boolean blocked = actionBlocker.shouldBlockAction(
-				ActionType.SKILL_TRAINING, 
-				message, 
-				RiskLevel.MEDIUM
-			);
-
-			if (blocked)
-			{
-				event.consume();
-				log.warn("Blocked prayer activation: {}", target);
-			}
-		}
-	}
-
-	private AttackStyle getAttackStyleFromOption(String option, String target)
-	{
-		// Parse attack style from menu option
-		if (target.contains("Accurate"))
-		{
-			return AttackStyle.ACCURATE;
-		}
-		else if (target.contains("Aggressive"))
-		{
-			return AttackStyle.AGGRESSIVE;
-		}
-		else if (target.contains("Defensive"))
-		{
-			return AttackStyle.DEFENSIVE;
-		}
-		else if (target.contains("Controlled"))
-		{
-			return AttackStyle.CONTROLLED;
-		}
-		else if (target.contains("Rapid"))
-		{
-			return AttackStyle.RAPID;
-		}
-		else if (target.contains("Longrange"))
-		{
-			return AttackStyle.LONGRANGE;
-		}
-
-		return null;
-	}
-
-	private boolean wouldViolateAttackStyleTarget(AttackStyle style)
-	{
-		// Check if this attack style would gain XP in unwanted skills
-		switch (style)
-		{
-			case ACCURATE:
-				return levelMonitor.isLevelExceeded(net.runelite.api.Skill.ATTACK);
-			case AGGRESSIVE:
-				return levelMonitor.isLevelExceeded(net.runelite.api.Skill.STRENGTH);
-			case DEFENSIVE:
-				return levelMonitor.isLevelExceeded(net.runelite.api.Skill.DEFENCE);
-			case CONTROLLED:
-				return levelMonitor.isLevelExceeded(net.runelite.api.Skill.ATTACK) ||
-					   levelMonitor.isLevelExceeded(net.runelite.api.Skill.STRENGTH) ||
-					   levelMonitor.isLevelExceeded(net.runelite.api.Skill.DEFENCE);
-			case RAPID:
-			case LONGRANGE:
-				return levelMonitor.isLevelExceeded(net.runelite.api.Skill.RANGED);
-			default:
-				return false;
-		}
-	}
-
-	private boolean wouldAffectCombatLevel(String itemName)
-	{
-		// Check if equipping this item would change combat level
-		// This is a simplified check - in a real implementation, you'd need
-		// to check the item's stats and calculate the combat level impact
-		
-		// For now, we'll check for obvious combat-affecting items
-		String lowerName = itemName.toLowerCase();
-		
-		// Check for weapons that might affect combat level
-		if (lowerName.contains("sword") || lowerName.contains("scimitar") || 
-			lowerName.contains("whip") || lowerName.contains("dagger") ||
-			lowerName.contains("bow") || lowerName.contains("crossbow") ||
-			lowerName.contains("staff") || lowerName.contains("wand"))
-		{
-			return true;
-		}
-
-		// Check for armor that might affect combat level
-		if (lowerName.contains("armor") || lowerName.contains("armour") ||
-			lowerName.contains("platebody") || lowerName.contains("chainbody") ||
-			lowerName.contains("leather") || lowerName.contains("hide"))
-		{
-			return true;
-		}
-
-		return false;
-	}
-
-	private boolean wouldGainUnwantedPrayerXP(String prayerName)
-	{
-		// Check if this prayer would gain XP when the target prayer level is reached
-		int currentPrayer = levelMonitor.getCurrentLevel(net.runelite.api.Skill.PRAYER);
-		int targetPrayer = levelMonitor.getTargetLevel(net.runelite.api.Skill.PRAYER);
-		
-		// If target prayer level is reached, block prayer activation
-		return targetPrayer > 0 && currentPrayer >= targetPrayer;
-	}
-
-	/**
-	 * Check if a skill is a combat skill
-	 */
-	private boolean isCombatSkill(Skill skill)
-	{
-		return skill == Skill.ATTACK || skill == Skill.STRENGTH || skill == Skill.DEFENCE ||
-			   skill == Skill.RANGED || skill == Skill.PRAYER || skill == Skill.MAGIC ||
-			   skill == Skill.HITPOINTS;
-	}
-
-	/**
-	 * Check if the combat interface is currently loaded
-	 */
-	private boolean isCombatInterfaceLoaded()
-	{
-		// Check if any of the combat interface widgets exist
-		Widget combatWidget = client.getWidget(InterfaceID.CombatInterface._0);
-		return combatWidget != null;
 	}
 
 	/**
@@ -664,7 +355,6 @@ public class CombatProtection
 		LONGRANGE("Longrange", Skill.RANGED, Skill.DEFENCE),
 		CASTING("Casting", Skill.MAGIC),
 		DEFENSIVE_CASTING("Defensive Casting", Skill.MAGIC, Skill.DEFENCE),
-		RAPID("Rapid", Skill.RANGED),
 		OTHER("Other");
 
 		private final String name;
@@ -676,7 +366,7 @@ public class CombatProtection
 			this.skills = skills;
 		}
 
-		public String getDisplayName()
+		public String getName()
 		{
 			return name;
 		}

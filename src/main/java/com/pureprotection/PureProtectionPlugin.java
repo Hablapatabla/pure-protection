@@ -11,6 +11,7 @@ import net.runelite.api.events.StatChanged;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -61,6 +62,9 @@ public class PureProtectionPlugin extends Plugin
 	@Inject
 	private PresetManager presetManager;
 
+	@Inject
+	private EventBus eventBus;
+
 	@Override
 	protected void startUp() throws Exception
 	{
@@ -75,6 +79,12 @@ public class PureProtectionPlugin extends Plugin
 		combatProtection.initialize();
 		equipmentProtection.initialize();
 		prayerProtection.initialize();
+
+		// Register components that listen to events
+		eventBus.register(combatProtection);
+		
+		// Set cross-references between modules
+		levelMonitor.setCombatProtection(combatProtection);
 		
 		// Initialize level monitoring if player is already logged in
 		if (client.getGameState() == GameState.LOGGED_IN)
@@ -100,6 +110,9 @@ public class PureProtectionPlugin extends Plugin
 		combatProtection.shutdown();
 		equipmentProtection.shutdown();
 		prayerProtection.shutdown();
+
+		// Unregister event listeners
+		eventBus.unregister(combatProtection);
 		
 		// Remove overlay
 		overlayManager.remove(overlay);
@@ -136,28 +149,18 @@ public class PureProtectionPlugin extends Plugin
 			configChanged.getGroup(), configChanged.getKey(), 
 			configChanged.getOldValue(), configChanged.getNewValue());
 		
-		// Handle preset changes
-		if ("pureprotection".equals(configChanged.getGroup()) && 
-			"pureBuildPreset".equals(configChanged.getKey()))
+		if ("pureprotection".equals(configChanged.getGroup()))
 		{
-			PureProtectionConfig.PureBuildPreset newPreset = config.pureBuildPreset();
-			log.info("Pure build preset changed to: {}", newPreset);
+			// Keep target model in sync
+			levelMonitor.refreshTargetsFromConfig();
 			
-			// Apply the new preset immediately
-			presetManager.applyPreset(newPreset);
-			
-			// Trigger combat protection widget update after preset change
-			combatProtection.triggerWidgetUpdate();
-		}
-		
-		// Also trigger widget update for any combat-related config changes
-		if ("pureprotection".equals(configChanged.getGroup()) && 
-			(configChanged.getKey().contains("target") || 
-			 configChanged.getKey().contains("enable") ||
-			 configChanged.getKey().contains("protection")))
-		{
-			log.info("Combat-related config changed, triggering widget update");
-			combatProtection.triggerWidgetUpdate();
+			// Apply preset changes immediately
+			if ("pureBuildPreset".equals(configChanged.getKey()))
+			{
+				PureProtectionConfig.PureBuildPreset newPreset = config.pureBuildPreset();
+				log.info("Pure build preset changed to: {}", newPreset);
+				presetManager.applyPreset(newPreset);
+			}
 		}
 	}
 
