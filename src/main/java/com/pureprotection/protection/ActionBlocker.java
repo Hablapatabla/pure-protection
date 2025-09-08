@@ -27,13 +27,13 @@ public class ActionBlocker
 
 	public void initialize()
 	{
-		log.info("ActionBlocker initialized");
+
 		initialized = true;
 	}
 
 	public void shutdown()
 	{
-		log.info("ActionBlocker shutdown");
+
 		initialized = false;
 	}
 
@@ -105,7 +105,7 @@ public class ActionBlocker
 		String message = String.format("Pure Protection: BLOCKED - %s (Risk: %s)", 
 			actionDescription, riskLevel.getDisplayName());
 		
-		log.warn("Action blocked: {} - {}", actionType, actionDescription);
+
 		
 		if (config.showWarnings())
 		{
@@ -121,7 +121,7 @@ public class ActionBlocker
 		String message = String.format("Pure Protection: WARNING - %s (Risk: %s)", 
 			actionDescription, riskLevel.getDisplayName());
 		
-		log.info("Action warning: {} - {}", actionType, actionDescription);
+
 		
 		if (config.showWarnings())
 		{

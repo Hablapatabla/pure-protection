@@ -18,7 +18,6 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import com.pureprotection.config.PureProtectionConfig;
-import com.pureprotection.protection.LevelMonitor;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -48,7 +47,7 @@ public class CombatProtection
 
 	public void initialize()
 	{
-		log.info("CombatProtection initialized");
+
 		initialized = true;
 
 		clientThread.invoke(() ->
@@ -63,7 +62,7 @@ public class CombatProtection
 
 	public void shutdown()
 	{
-		log.info("CombatProtection shutdown");
+
 		initialized = false;
 		clientThread.invokeLater(() ->
 		{
@@ -83,7 +82,7 @@ public class CombatProtection
 			return;
 		}
 		
-		log.info("Player levels loaded, initializing warned skills");
+
 		clientThread.invoke(() ->
 		{
 			// Refresh weapon type
@@ -228,7 +227,7 @@ public class CombatProtection
 			}
 		}
 		
-		log.info("Reset warnings: {}", warnedSkills);
+
 	}
 
 	private void updateWidgetsToHide(boolean enabled)

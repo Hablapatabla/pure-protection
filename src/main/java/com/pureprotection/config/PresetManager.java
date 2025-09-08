@@ -36,7 +36,7 @@ public class PresetManager
 	 */
 	public void applyPreset(PureBuildPreset preset)
 	{
-		log.info("Applying pure build preset: {}", preset);
+
 		
 		PureBuildLevels levels = PureBuildPresets.getPresetLevels(preset, client);
 		
@@ -51,9 +51,7 @@ public class PresetManager
 			configManager.setConfiguration("pureprotection", "targetPrayer", levels.getPrayer());
 			configManager.setConfiguration("pureprotection", "targetMagic", levels.getMagic());
 			
-			log.info("Applied preset levels - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
-				levels.getCombatLevel(), levels.getAttack(), levels.getStrength(), levels.getDefence(),
-				levels.getRanged(), levels.getPrayer(), levels.getMagic());
+
 		});
 	}
 
@@ -110,7 +108,7 @@ public class PresetManager
 			config.targetRanged() == 0 && config.targetPrayer() == 0 && 
 			config.targetMagic() == 0)
 		{
-			log.info("Configuration uninitialized, applying custom preset with current levels");
+
 			// Set the preset to CUSTOM in the config
 			configManager.setConfiguration("pureprotection", "pureBuildPreset", PureBuildPreset.CUSTOM.name());
 			// Apply the custom preset

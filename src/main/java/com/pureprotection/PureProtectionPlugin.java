@@ -76,7 +76,7 @@ public class PureProtectionPlugin extends Plugin
 	@Override
 	protected void startUp() throws Exception
 	{
-		log.info("Pure Protection started!");
+
 		
 		// Initialize configuration if needed
 		presetManager.initializeIfNeeded();
@@ -113,7 +113,7 @@ public class PureProtectionPlugin extends Plugin
 	@Override
 	protected void shutDown() throws Exception
 	{
-		log.info("Pure Protection stopped!");
+
 		
 		// Cleanup
 		levelMonitor.shutdown();
@@ -159,9 +159,7 @@ public class PureProtectionPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged configChanged)
 	{
-		log.debug("Config changed: group={}, key={}, oldValue={}, newValue={}", 
-			configChanged.getGroup(), configChanged.getKey(), 
-			configChanged.getOldValue(), configChanged.getNewValue());
+
 		
 		if ("pureprotection".equals(configChanged.getGroup()))
 		{
@@ -172,7 +170,7 @@ public class PureProtectionPlugin extends Plugin
 			if ("pureBuildPreset".equals(configChanged.getKey()))
 			{
 				PureProtectionConfig.PureBuildPreset newPreset = config.pureBuildPreset();
-				log.info("Pure build preset changed to: {}", newPreset);
+
 				presetManager.applyPreset(newPreset);
 			}
 		}

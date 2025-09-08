@@ -30,6 +30,61 @@ public class QuestDatabaseTest
         assertTrue("Holy Grail should list PRAYER as risky",
             rec.getRiskSkills().stream().anyMatch(s -> s == Skill.PRAYER));
     }
+
+    @Test
+    public void containsAttackXpQuests()
+    {
+        QuestDatabase db = new QuestDatabase();
+        String[] ids = new String[] {
+            "vampire_slayer",
+            "waterfall_quest",
+            "tree_gnome_village",
+            "the_grand_tree",
+            "fight_arena",
+            "monkey_madness_i"
+        };
+
+        for (String id : ids)
+        {
+            Optional<QuestDatabase.Record> q = db.getQuests().stream()
+                .filter(r -> id.equalsIgnoreCase(r.getId()))
+                .findFirst();
+            assertTrue("Expected quest id present: " + id, q.isPresent());
+            assertTrue("Expected ATTACK risk for: " + id,
+                q.get().getRiskSkills() != null && q.get().getRiskSkills().stream().anyMatch(s -> s == Skill.ATTACK));
+        }
+    }
+
+    @Test
+    public void containsDefenceXpQuests()
+    {
+        QuestDatabase db = new QuestDatabase();
+        String[] ids = new String[] {
+            "a_souls_bane",
+            "in_search_of_the_myreque",
+            "in_aid_of_the_myreque",
+            "nature_spirit",
+            "what_lies_below",
+            "the_fremennik_trials",
+            "heroes_quest",
+            "between_a_rock",
+            "olafs_quest",
+            "holy_grail",
+            "dragon_slayer_i",
+            "knight_waves_training_grounds",
+            "kings_ransom"
+        };
+
+        for (String id : ids)
+        {
+            Optional<QuestDatabase.Record> q = db.getQuests().stream()
+                .filter(r -> id.equalsIgnoreCase(r.getId()))
+                .findFirst();
+            assertTrue("Expected quest id present: " + id, q.isPresent());
+            assertTrue("Expected DEFENCE risk for: " + id,
+                q.get().getRiskSkills() != null && q.get().getRiskSkills().stream().anyMatch(s -> s == Skill.DEFENCE));
+        }
+    }
 }
 
 

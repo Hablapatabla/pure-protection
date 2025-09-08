@@ -4,7 +4,6 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
-import net.runelite.api.GameState;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
@@ -39,7 +38,6 @@ public class QuestProtection
 	private String lastDialogueText = null;
 	private volatile boolean lastDialogueActive = false;
 	private volatile long lastDialogueUpdateMs = 0L;
-	private String lastMenuOption = "";
 	private String lastMenuTarget = "";
 	private String lastDialogueNpcName = "";
 	private boolean hidingQuestList = false;
@@ -47,7 +45,7 @@ public class QuestProtection
 	public void initialize()
 	{
 		initialized = true;
-		log.info("QuestProtection initialized");
+
 
 		// Register key listener to block dialogue progression via space/number keys
 		keyManager.registerKeyListener(dialogueKeyListener);
@@ -56,7 +54,7 @@ public class QuestProtection
 	public void shutdown()
 	{
 		initialized = false;
-		log.info("QuestProtection shutdown");
+
 		keyManager.unregisterKeyListener(dialogueKeyListener);
 	}
 
@@ -79,20 +77,19 @@ public class QuestProtection
 		}
 		final String option = event.getMenuOption() == null ? "" : event.getMenuOption();
 		final String target = event.getMenuTarget() == null ? "" : event.getMenuTarget();
-		lastMenuOption = option;
 		lastMenuTarget = target;
-		log.debug("QuestProtection click: option='{}' target='{}' dlg='{}'", option, target, lastDialogueText);
+
 
 		// Use immediate gating/risk check using dialogue NPC name and last click target
 		boolean risky = isQuestContextRisky(option, target) || isRiskyQuestInteraction();
-		log.debug("QuestProtection risky(dlg|click)={}", risky);
+
 		if (risky)
 		{
 			if (isDialogueAdvance(option, target) || isExplicitQuestAcceptOrComplete(option))
 			{
 				activateOverlay("Blocked: risky quest would award XP over targets");
 				showWarning("Blocked risky quest interaction: would award XP over targets");
-				log.debug("QuestProtection: consumed click");
+
 				event.consume();
 			}
 		}
@@ -393,7 +390,7 @@ public class QuestProtection
 			}
 			// If risky quest context, block space/enter/number keys
 			boolean risky = isRiskyQuestInteraction();
-			log.debug("QuestProtection key: code={} risky={} dlg='{}'", e.getKeyCode(), risky, lastDialogueText);
+
 			if (risky)
 			{
 				int code = e.getKeyCode();
@@ -402,7 +399,7 @@ public class QuestProtection
 				{
 					activateOverlay("Blocked: risky quest would award XP over targets");
 					showWarning("Blocked risky quest interaction: would award XP over targets");
-					log.debug("QuestProtection: consumed key {}", code);
+
 					e.consume();
 				}
 			}

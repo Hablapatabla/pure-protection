@@ -38,13 +38,13 @@ public class EquipmentProtection
 
 	public void initialize()
 	{
-		log.info("EquipmentProtection initialized");
+
 		initialized = true;
 	}
 
 	public void shutdown()
 	{
-		log.info("EquipmentProtection shutdown");
+
 		initialized = false;
 	}
 
@@ -101,7 +101,7 @@ public class EquipmentProtection
 				{
 					String message = String.format("Equipment change detected: Item may affect combat level");
 
-					log.warn("Equipment change warning: {}", message);
+
 					
 					if (config.showWarnings())
 					{
@@ -137,7 +137,7 @@ public class EquipmentProtection
 			if (blocked)
 			{
 				event.consume();
-				log.warn("Blocked equipment action: {} {}", option, itemName);
+
 			}
 		}
 	}

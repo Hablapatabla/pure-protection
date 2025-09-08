@@ -37,13 +37,13 @@ public class PrayerProtection
 
 	public void initialize()
 	{
-		log.info("PrayerProtection initialized");
+
 		initialized = true;
 	}
 
 	public void shutdown()
 	{
-		log.info("PrayerProtection shutdown");
+
 		initialized = false;
 	}
 
@@ -101,7 +101,7 @@ public class PrayerProtection
 			if (blocked)
 			{
 				event.consume();
-				log.warn("Blocked prayer activation: {}", prayerName);
+
 			}
 		}
 	}

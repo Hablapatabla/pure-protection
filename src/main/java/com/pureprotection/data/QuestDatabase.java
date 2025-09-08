@@ -28,7 +28,7 @@ public class QuestDatabase
         this.quests = load();
         if (quests.isEmpty())
         {
-            log.error("QuestDatabase loaded 0 quests; risk detection will be degraded");
+            
         }
         this.nameIndex = new HashMap<>();
         for (Record r : quests)
@@ -74,7 +74,7 @@ public class QuestDatabase
         }
         catch (Exception e)
         {
-            log.error("Failed to load quests.json", e);
+            
             return Collections.emptyList();
         }
     }

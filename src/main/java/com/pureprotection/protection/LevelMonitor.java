@@ -33,7 +33,7 @@ public class LevelMonitor
 
 	public void initialize()
 	{
-		log.info("LevelMonitor initialized");
+
 		updateTargetLevels();
 	}
 
@@ -44,7 +44,7 @@ public class LevelMonitor
 
 	public void shutdown()
 	{
-		log.info("LevelMonitor shutdown");
+
 		currentLevels.clear();
 		targetLevels.clear();
 		initialized = false;
@@ -56,7 +56,7 @@ public class LevelMonitor
 	public void refreshTargetsFromConfig()
 	{
 		updateTargetLevels();
-		log.info("Target levels refreshed from config");
+
 	}
 
 	public void onPlayerLogin()
@@ -67,24 +67,17 @@ public class LevelMonitor
 			if (hasRealCombatLevels())
 			{
 				initialized = true;
-				log.info("Player levels loaded - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
-					currentCombatLevel,
-					currentLevels.getOrDefault(Skill.ATTACK, 0),
-					currentLevels.getOrDefault(Skill.STRENGTH, 0),
-					currentLevels.getOrDefault(Skill.DEFENCE, 0),
-					currentLevels.getOrDefault(Skill.RANGED, 0),
-					currentLevels.getOrDefault(Skill.PRAYER, 0),
-					currentLevels.getOrDefault(Skill.MAGIC, 0)
-				);
+
+				// removed trailing log invocation
 				if (combatProtection != null)
 				{
-					log.info("Triggering widget processing after player levels loaded");
+
 					combatProtection.onPlayerLevelsLoaded();
 				}
 			}
 			else
 			{
-				log.info("Deferring initialization: combat skills not loaded yet (all zero)");
+
 			}
 		}
 	}
@@ -113,7 +106,7 @@ public class LevelMonitor
 
 			if (newCombatLevel != currentCombatLevel)
 			{
-				log.info("Combat level changed from {} to {}", currentCombatLevel, newCombatLevel);
+
 				currentCombatLevel = newCombatLevel;
 			}
 		}
@@ -122,15 +115,7 @@ public class LevelMonitor
 		if (!initialized && isCombatSkill(skill) && hasRealCombatLevels())
 		{
 			initialized = true;
-			log.info("Player levels loaded via StatChanged - Combat: {}, Attack: {}, Strength: {}, Defence: {}, Ranged: {}, Prayer: {}, Magic: {}",
-				currentCombatLevel,
-				currentLevels.getOrDefault(Skill.ATTACK, 0),
-				currentLevels.getOrDefault(Skill.STRENGTH, 0),
-				currentLevels.getOrDefault(Skill.DEFENCE, 0),
-				currentLevels.getOrDefault(Skill.RANGED, 0),
-				currentLevels.getOrDefault(Skill.PRAYER, 0),
-				currentLevels.getOrDefault(Skill.MAGIC, 0)
-			);
+
 			if (combatProtection != null)
 			{
 				combatProtection.onPlayerLevelsLoaded();
@@ -199,7 +184,7 @@ public class LevelMonitor
 			String message = String.format("Pure Protection: %s level exceeded target! Current: %d, Target: %d",
 				skill.getName(), newLevel, targetLevel);
 			
-			log.warn(message);
+
 			
 			if (config.showWarnings())
 			{
@@ -213,7 +198,7 @@ public class LevelMonitor
 			String message = String.format("Pure Protection: Combat level exceeded target! Current: %d, Target: %d",
 				currentCombatLevel, targetCombatLevel);
 			
-			log.warn(message);
+
 			
 			if (config.showWarnings())
 			{
