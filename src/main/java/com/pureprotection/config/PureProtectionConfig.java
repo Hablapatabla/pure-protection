@@ -86,6 +86,18 @@ public interface PureProtectionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hideRiskyQuestsInJournal",
+		name = "Hide risky quests in Quest List",
+		description = "Completely hide quests that would award XP over targets from the quest journal",
+		section = uiSection,
+		position = 3
+	)
+	default boolean hideRiskyQuestsInJournal()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "enableEquipmentProtection",
 		name = "Enable Equipment Protection",
 		description = "Protect against equipment changes that affect combat level",

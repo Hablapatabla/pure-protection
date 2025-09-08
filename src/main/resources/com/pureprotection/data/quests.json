@@ -298,6 +298,75 @@
     "riskSkills": ["ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS"],
     "gatingNpcs": ["royal scribe", "aya", "guildmaster"]
   }
+  ,
+  {
+    "id": "in_search_of_the_myreque",
+    "name": "In Search of the Myreque",
+    "keywords": [
+      "in search of the myreque",
+      "myreque",
+      "veliaf",
+      "veliaf hurtz",
+      "mort myre",
+      "mort'ton",
+      "drezel"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["veliaf hurtz", "drezel"]
+  },
+  {
+    "id": "in_aid_of_the_myreque",
+    "name": "In Aid of the Myreque",
+    "keywords": [
+      "in aid of the myreque",
+      "myreque",
+      "meiyerditch",
+      "old man ral",
+      "veliaf",
+      "veliaf hurtz"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["veliaf hurtz", "old man ral", "drezel"]
+  },
+  {
+    "id": "heroes_quest",
+    "name": "Heroes' Quest",
+    "keywords": [
+      "heroes' quest",
+      "heroes quest",
+      "achietties",
+      "heroes' guild",
+      "hero's guild"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["achietties"]
+  },
+  {
+    "id": "olafs_quest",
+    "name": "Olaf's Quest",
+    "keywords": [
+      "olaf's quest",
+      "olaf hradson",
+      "olaf",
+      "rellekka"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["olaf hradson"]
+  },
+  {
+    "id": "knight_waves_training_grounds",
+    "name": "Knight Waves Training Grounds",
+    "keywords": [
+      "knight waves",
+      "training grounds",
+      "sir tiffy",
+      "sir tiffy cashien",
+      "camelot",
+      "keep le faye"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["sir tiffy cashien"]
+  }
 ]
 
 

@@ -6,10 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetInfo;
+import net.runelite.api.ScriptID;
+import net.runelite.api.gameval.DBTableID;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.callback.ClientThread;
@@ -39,6 +42,7 @@ public class QuestProtection
 	private String lastMenuOption = "";
 	private String lastMenuTarget = "";
 	private String lastDialogueNpcName = "";
+	private boolean hidingQuestList = false;
     
 	public void initialize()
 	{
@@ -103,6 +107,48 @@ public class QuestProtection
 		}
 		// Update last dialogue text from common dialogue widgets
 		clientThread.invoke(() -> updateDialogueSnapshot());
+
+		// When quest list initializes, apply hiding if enabled
+		if (event.getScriptId() == ScriptID.QUESTLIST_INIT && config.hideRiskyQuestsInJournal())
+		{
+			clientThread.invoke(this::hideRiskyQuestsInQuestList);
+		}
+	}
+
+	@Subscribe
+	public void onScriptCallbackEvent(ScriptCallbackEvent scriptCallbackEvent)
+	{
+		if (!initialized)
+		{
+			return;
+		}
+		if (!"questFilter".equals(scriptCallbackEvent.getEventName()))
+		{
+			return;
+		}
+		if (!config.hideRiskyQuestsInJournal())
+		{
+			return;
+		}
+		// Mirror QuestListPlugin: row index on stack top, hide flag is intStack[intStackSize-2]
+		final int[] intStack = client.getIntStack();
+		final int intStackSize = client.getIntStackSize();
+		if (intStack == null || intStackSize < 2)
+		{
+			return;
+		}
+		final int row = intStack[intStackSize - 1];
+		Object[] nameVals = client.getDBTableField(row, DBTableID.Quest.COL_DISPLAYNAME, 0);
+		if (nameVals == null || nameVals.length == 0 || !(nameVals[0] instanceof String))
+		{
+			return;
+		}
+		final String questName = ((String) nameVals[0]);
+		boolean risky = questDb.matchByText(questName).map(this::isQuestRisky).orElse(false);
+		if (risky)
+		{
+			intStack[intStackSize - 2] = 1; // hide row
+		}
 	}
 
 	@Subscribe
@@ -240,6 +286,55 @@ public class QuestProtection
 		}
 		lastDialogueActive = any;
 		lastDialogueUpdateMs = System.currentTimeMillis();
+	}
+
+	private void hideRiskyQuestsInQuestList()
+	{
+		if (hidingQuestList)
+		{
+			return;
+		}
+		hidingQuestList = true;
+		try
+		{
+			// Quest list uses a DB table; iterate rows and hide risky quests without triggering another script
+			Widget container = client.getWidget(net.runelite.api.gameval.InterfaceID.Questlist.CONTAINER);
+			if (container == null)
+			{
+				return;
+			}
+			Widget parent = container.getParent();
+			if (parent == null)
+			{
+				parent = container;
+			}
+			Widget[] children = parent.getDynamicChildren();
+			if (children == null)
+			{
+				children = parent.getStaticChildren();
+			}
+			if (children == null)
+			{
+				return;
+			}
+			for (Widget row : children)
+			{
+				String text = extractTextDeep(row);
+				if (text == null || text.isEmpty())
+				{
+					continue;
+				}
+				var match = questDb.matchByText(stripTags(text));
+				if (match.isPresent() && isQuestRisky(match.get()))
+				{
+					row.setHidden(true);
+				}
+			}
+		}
+		finally
+		{
+			hidingQuestList = false;
+		}
 	}
 
 	private static String extractTextDeep(Widget w)
