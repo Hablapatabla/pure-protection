@@ -22,7 +22,9 @@ import com.pureprotection.protection.ActionBlocker;
 import com.pureprotection.protection.CombatProtection;
 import com.pureprotection.protection.EquipmentProtection;
 import com.pureprotection.protection.PrayerProtection;
+import com.pureprotection.protection.QuestProtection;
 import com.pureprotection.ui.PureProtectionOverlay;
+import com.pureprotection.ui.QuestBlockOverlay;
 
 @Slf4j
 @PluginDescriptor(
@@ -60,10 +62,16 @@ public class PureProtectionPlugin extends Plugin
 	private PrayerProtection prayerProtection;
 
 	@Inject
+	private QuestProtection questProtection;
+
+	@Inject
 	private PresetManager presetManager;
 
 	@Inject
 	private EventBus eventBus;
+
+	@Inject
+	private QuestBlockOverlay questBlockOverlay;
 
 	@Override
 	protected void startUp() throws Exception
@@ -79,9 +87,11 @@ public class PureProtectionPlugin extends Plugin
 		combatProtection.initialize();
 		equipmentProtection.initialize();
 		prayerProtection.initialize();
+		questProtection.initialize();
 
 		// Register components that listen to events
 		eventBus.register(combatProtection);
+		eventBus.register(questProtection);
 		
 		// Set cross-references between modules
 		levelMonitor.setCombatProtection(combatProtection);
@@ -96,6 +106,7 @@ public class PureProtectionPlugin extends Plugin
 		if (config.showOverlay())
 		{
 			overlayManager.add(overlay);
+			overlayManager.add(questBlockOverlay);
 		}
 	}
 
@@ -110,12 +121,15 @@ public class PureProtectionPlugin extends Plugin
 		combatProtection.shutdown();
 		equipmentProtection.shutdown();
 		prayerProtection.shutdown();
+		questProtection.shutdown();
 
 		// Unregister event listeners
 		eventBus.unregister(combatProtection);
+		eventBus.unregister(questProtection);
 		
 		// Remove overlay
 		overlayManager.remove(overlay);
+		overlayManager.remove(questBlockOverlay);
 	}
 
 	@Subscribe

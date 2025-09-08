@@ -1,0 +1,130 @@
+[
+  {
+    "id": "holy_grail",
+    "name": "Holy Grail",
+    "keywords": [
+      "holy grail",
+      "grail",
+      "king arthur",
+      "arthur",
+      "merlin",
+      "round table",
+      "camelot",
+      "sir galahad",
+      "galahad",
+      "sir percival",
+      "percival",
+      "fisher king",
+      "fisherman",
+      "grail maiden",
+      "black knight titan",
+      "entrana",
+      "high priest",
+      "magic whistle",
+      "grail bell",
+      "fisher realm"
+    ],
+    "riskSkills": ["DEFENCE", "PRAYER"],
+    "gatingNpcs": ["king arthur", "merlin", "grail maiden", "fisherman"]
+  },
+  {
+    "id": "waterfall_quest",
+    "name": "Waterfall Quest",
+    "keywords": [
+      "waterfall",
+      "baxtorian",
+      "baxtorian falls",
+      "glarial",
+      "glarial's pebble",
+      "glarial's amulet",
+      "almera",
+      "hudon",
+      "hadley",
+      "golrie",
+      "fallen tree"
+    ],
+    "riskSkills": ["ATTACK", "STRENGTH"],
+    "gatingNpcs": ["almera", "golrie", "hadley"]
+  },
+  {
+    "id": "tree_gnome_village",
+    "name": "Tree Gnome Village",
+    "keywords": [
+      "tree gnome village",
+      "gnome village",
+      "spirit tree",
+      "commander montai",
+      "khazard",
+      "khazard warlord",
+      "orbs of protection"
+    ],
+    "riskSkills": ["ATTACK"],
+    "gatingNpcs": ["commander montai", "khazard warlord"]
+  },
+  {
+    "id": "the_grand_tree",
+    "name": "The Grand Tree",
+    "keywords": [
+      "the grand tree",
+      "grand tree",
+      "glough",
+      "hazelmere",
+      "shipyard",
+      "karamja",
+      "gnome stronghold",
+      "anuv",
+      "femi"
+    ],
+    "riskSkills": ["ATTACK"],
+    "gatingNpcs": ["glough", "hazelmere"]
+  },
+  {
+    "id": "dragon_slayer_i",
+    "name": "Dragon Slayer I",
+    "keywords": [
+      "dragon slayer",
+      "elvarg",
+      "oziach",
+      "crandor",
+      "melzar",
+      "antidragon shield",
+      "duke horacio",
+      "ned",
+      "map pieces"
+    ],
+    "riskSkills": ["STRENGTH", "DEFENCE"],
+    "gatingNpcs": ["oziach", "duke horacio"]
+  },
+  {
+    "id": "fight_arena",
+    "name": "Fight Arena",
+    "keywords": [
+      "fight arena",
+      "general khazard",
+      "bouncer",
+      "lady servil",
+      "jeremy servil",
+      "hengrad",
+      "khazard arena"
+    ],
+    "riskSkills": ["ATTACK"],
+    "gatingNpcs": ["general khazard", "lady servil"]
+  },
+  {
+    "id": "priest_in_peril",
+    "name": "Priest in Peril",
+    "keywords": [
+      "priest in peril",
+      "drezel",
+      "paterdomus",
+      "temple",
+      "river salve",
+      "mor'ton",
+      "varrock palace"
+    ],
+    "riskSkills": ["PRAYER"],
+    "gatingNpcs": ["drezel", "king roald"]
+  }
+]
+
+
