@@ -28,6 +28,112 @@
     "gatingNpcs": ["king arthur", "merlin", "grail maiden", "fisherman"]
   },
   {
+    "id": "vampire_slayer",
+    "name": "Vampire Slayer",
+    "keywords": [
+      "vampire slayer",
+      "count draynor",
+      "morgan",
+      "dr harlow",
+      "garlic",
+      "stake"
+    ],
+    "riskSkills": ["ATTACK"],
+    "gatingNpcs": ["morgan", "dr harlow"]
+  },
+  {
+    "id": "haunted_mine",
+    "name": "Haunted Mine",
+    "keywords": [
+      "haunted mine",
+      "tarn",
+      "salve",
+      "zealot",
+      "sapphire lantern"
+    ],
+    "riskSkills": ["STRENGTH"],
+    "gatingNpcs": ["zealot"]
+  },
+  {
+    "id": "the_fremennik_trials",
+    "name": "The Fremennik Trials",
+    "keywords": [
+      "fremennik trials",
+      "rellekka",
+      "brundt",
+      "sigli",
+      "peer the seer",
+      "kajr"
+    ],
+    "riskSkills": ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC"],
+    "gatingNpcs": ["brundt", "brundt the chieftain"]
+  },
+  {
+    "id": "mountain_daughter",
+    "name": "Mountain Daughter",
+    "keywords": [
+      "mountain daughter",
+      "hamal",
+      "chieftain hamal",
+      "mountain camp",
+      "rag and bone woman"
+    ],
+    "riskSkills": ["PRAYER"],
+    "gatingNpcs": ["hamal", "chieftain hamal"]
+  },
+  {
+    "id": "horror_from_the_deep",
+    "name": "Horror from the Deep",
+    "keywords": [
+      "horror from the deep",
+      "lighthouse",
+      "dagannoth mother",
+      "jossik",
+      "book of balance"
+    ],
+    "riskSkills": ["RANGED", "MAGIC"],
+    "gatingNpcs": ["jossik"]
+  },
+  {
+    "id": "monkey_madness_i",
+    "name": "Monkey Madness I",
+    "keywords": [
+      "monkey madness",
+      "daero",
+      "narnode",
+      "king narnode",
+      "ape atoll"
+    ],
+    "riskSkills": ["ATTACK", "STRENGTH", "DEFENCE"],
+    "gatingNpcs": ["king narnode", "daero", "narnode"]
+  },
+  {
+    "id": "kings_ransom",
+    "name": "King's Ransom",
+    "keywords": [
+      "king's ransom",
+      "court cases",
+      "sir tiffy",
+      "sir tiffy cashien",
+      "camelot"
+    ],
+    "riskSkills": ["DEFENCE", "MAGIC", "PRAYER"],
+    "gatingNpcs": ["sir tiffy", "sir tiffy cashien", "king arthur"]
+  },
+  {
+    "id": "nature_spirit",
+    "name": "Nature Spirit",
+    "keywords": [
+      "nature spirit",
+      "filliman",
+      "filliman tarlock",
+      "drezel",
+      "mort myre"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["filliman", "drezel"]
+  },
+  {
     "id": "waterfall_quest",
     "name": "Waterfall Quest",
     "keywords": [
@@ -124,6 +230,73 @@
     ],
     "riskSkills": ["PRAYER"],
     "gatingNpcs": ["drezel", "king roald"]
+  },
+  {
+    "id": "what_lies_below",
+    "name": "What Lies Below",
+    "keywords": [
+      "what lies below",
+      "surok",
+      "surok magis",
+      "zaff",
+      "varrock library",
+      "beacon ring"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["surok magis", "zaff", "king roald"]
+  },
+  {
+    "id": "a_souls_bane",
+    "name": "A Soul's Bane",
+    "keywords": [
+      "a soul's bane",
+      "souls bane",
+      "tolna",
+      "tolna's rift",
+      "rift"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["laurel", "tolna"]
+  },
+  {
+    "id": "the_fremennik_isles",
+    "name": "The Fremennik Isles",
+    "keywords": [
+      "fremennik isles",
+      "neitiznot",
+      "jatiszo",
+      "manni the reveller",
+      "king"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["manni the reveller", "king harald", "king hafdan"]
+  },
+  {
+    "id": "between_a_rock",
+    "name": "Between a Rock...",
+    "keywords": [
+      "between a rock",
+      "dondakan",
+      "dondakan the dwarf",
+      "golden cannonball",
+      "keldagrim"
+    ],
+    "riskSkills": ["DEFENCE"],
+    "gatingNpcs": ["dondakan the dwarf"]
+  },
+  {
+    "id": "dragon_slayer_ii",
+    "name": "Dragon Slayer II",
+    "keywords": [
+      "dragon slayer ii",
+      "ds2",
+      "dragonkin",
+      "myths' guild",
+      "guild",
+      "crandor and karamja"
+    ],
+    "riskSkills": ["ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS"],
+    "gatingNpcs": ["royal scribe", "aya", "guildmaster"]
   }
 ]
 
